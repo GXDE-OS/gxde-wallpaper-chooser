@@ -121,8 +121,8 @@ static void showWarning(QWidget *parent, const QString &title,
 {
     Dtk::Widget::DDialog dialog(title, message, parent);
     dialog.setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning")));
-    dialog.addButton(QCoreApplication::translate("WallpaperPage", "OK"), true,
-                     Dtk::Widget::DDialog::ButtonRecommend);
+    dialog.addButton(QCoreApplication::translate("GxdeWallpaper::WallpaperPage", "OK"),
+                     true, Dtk::Widget::DDialog::ButtonRecommend);
     dialog.exec();
 }
 
@@ -131,39 +131,54 @@ static bool askConfirm(QWidget *parent, const QString &title,
 {
     Dtk::Widget::DDialog dialog(title, message, parent);
     dialog.setIcon(QIcon::fromTheme(QStringLiteral("dialog-warning")));
-    dialog.addButton(QCoreApplication::translate("WallpaperPage", "Cancel"));
+    dialog.addButton(QCoreApplication::translate("GxdeWallpaper::WallpaperPage", "Cancel"));
     dialog.addButton(confirmText, true, Dtk::Widget::DDialog::ButtonWarning);
     return dialog.exec() == 1;
 }
 
 // 轮播间隔选项：显示名 <-> daemon 策略值（秒数 / login / wakeup / 关闭）
+// 显示名在运行期用 tr(label) 取，须用 QT_TRANSLATE_NOOP 显式标注，
+// 否则 lupdate 提取不到，界面会退回英文；上下文与 WallpaperPage::tr() 一致。
 struct IntervalOption {
     const char *label;
     const char *value;
 };
 static const IntervalOption kIntervals[] = {
-    {"Off", ""},
-    {"30 seconds", "30"},
-    {"1 minute", "60"},
-    {"5 minutes", "300"},
-    {"10 minutes", "600"},
-    {"15 minutes", "900"},
-    {"30 minutes", "1800"},
-    {"1 hour", "3600"},
-    {"On login", "login"},
-    {"On wake", "wakeup"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Off"), ""},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "30 seconds"), "30"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "1 minute"), "60"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "5 minutes"), "300"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "10 minutes"), "600"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "15 minutes"), "900"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "30 minutes"), "1800"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "1 hour"), "3600"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "On login"), "login"},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "On wake"), "wakeup"},
 };
 
+// 「图片位置(P)」下拉框的填充方式，显示名同样需要显式标注才能被提取。
 static const struct {
     WallpaperDisplayMethod method;
     const char *label;
 } kMethods[] = {
-    {KeepAspectRatioByExpanding, "Fill"},
-    {IgnoreAspectRatio, "Stretch"},
-    {KeepAspectRatio, "Fit"},
-    {Center, "Center"},
-    {BackgroundSpanned, "Span screens"},
+    {KeepAspectRatioByExpanding, QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Fill")},
+    {IgnoreAspectRatio, QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Stretch")},
+    {KeepAspectRatio, QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Fit")},
+    {Center, QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Center")},
+    {BackgroundSpanned, QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Span screens")},
 };
+
+// 壁纸分组标题：内建分组用可翻译的源文案，系统壁纸目录名等按原样显示
+static QString groupDisplayName(const QString &group)
+{
+    if (group == QLatin1String("Custom Wallpapers"))
+        return QCoreApplication::translate("GxdeWallpaper::WallpaperPage",
+                                           "Custom Wallpapers");
+    if (group == QLatin1String("Solid Color Wallpapers"))
+        return QCoreApplication::translate("GxdeWallpaper::WallpaperPage",
+                                           "Solid Color Wallpapers");
+    return group;
+}
 
 static QString menuText(QString text)
 {
@@ -617,9 +632,7 @@ void WallpaperPage::rebuildGroups()
                 normalGroups.append({entry.group, QList<WallpaperEntry>{entry}});
         }
         for (const auto &group : normalGroups)
-            appendGroup(QCoreApplication::translate("WallpaperPage",
-                                                   group.first.toUtf8().constData()),
-                        group.second);
+            appendGroup(groupDisplayName(group.first), group.second);
 
         // 纯色壁纸分组：仅「全部壁纸」视图，置于自定义/系统壁纸之后
         if (m_sourceFilter.isEmpty())

@@ -19,18 +19,20 @@
 namespace GxdeWallpaper {
 
 // 等待时长选项：显示名 <-> 秒（0 = 从不）
+// 显示名在运行期用 tr(label) 取，须用 QT_TRANSLATE_NOOP 显式标注，
+// 否则 lupdate 提取不到，界面会退回英文；上下文与 ScreensaverPage::tr() 一致。
 struct WaitOption {
     const char *label;
     int seconds;
 };
 static const WaitOption kWaits[] = {
-    {"1 minute", 60},
-    {"5 minutes", 300},
-    {"10 minutes", 600},
-    {"15 minutes", 900},
-    {"30 minutes", 1800},
-    {"1 hour", 3600},
-    {"Never", 0},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::ScreensaverPage", "1 minute"), 60},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::ScreensaverPage", "5 minutes"), 300},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::ScreensaverPage", "10 minutes"), 600},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::ScreensaverPage", "15 minutes"), 900},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::ScreensaverPage", "30 minutes"), 1800},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::ScreensaverPage", "1 hour"), 3600},
+    {QT_TRANSLATE_NOOP("GxdeWallpaper::ScreensaverPage", "Never"), 0},
 };
 
 ScreensaverPage::ScreensaverPage(ScreensaverClient *screensaver,

@@ -1,3 +1,16 @@
+gxde-wallpaper-chooser (0.2.10) UNRELEASED; urgency=medium
+
+  * i18n: 补全「图片位置」填充方式（填充/拉伸/适应/居中/跨屏）的中文翻译
+  * i18n: 补全轮播间隔与屏保等待时长的中文翻译
+  * i18n: 补全动态壁纸、壁纸服务失败提示的中文翻译
+  * fix: 「自定义壁纸」「纯色壁纸」分组标题改用与 WallpaperPage 一致的翻译上下文，
+    此前上下文不匹配导致分组标题显示英文
+  * fix: 运行期用 tr() 取名的选项文案改用 QT_TRANSLATE_NOOP 标注，避免 lupdate
+    漏提取导致界面退回英文
+  * docs: README 增补翻译更新流程
+
+ -- shenmo <shenmo@spark-app.store>  Tue, 01 Dec 2026 23:54:06 +0800
+
 gxde-wallpaper-chooser (0.2.9) UNRELEASED; urgency=medium
 
   * feat: 多选模式支持将选中的自定义壁纸批量加入一个或多个分类

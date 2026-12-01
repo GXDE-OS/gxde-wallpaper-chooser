@@ -158,7 +158,7 @@ void AppearanceClient::applyWallpaper(const QString &uri)
         if (writeBackgroundUris(uri)) {
             emit wallpaperChanged(uri);
         } else {
-            emit applyFailed(QStringLiteral("Missing GSettings schema %1")
+            emit applyFailed(tr("Missing GSettings schema %1")
                 .arg(QLatin1String(kAppearanceSchema)));
         }
 

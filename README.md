@@ -14,6 +14,24 @@ cmake --build build -j$(nproc)
 ./build/src/gxde-wallpaper-chooser
 ```
 
+## 翻译
+
+界面文案的英文原文写在 `tr()` / `QT_TRANSLATE_NOOP()` 里（运行期用 `tr(变量)`
+取显示名的选项表必须用 `QT_TRANSLATE_NOOP` 标注，否则 `lupdate` 提取不到），
+中文译文在 `translations/gxde-wallpaper-chooser_zh_CN.ts`：
+
+```bash
+# 提取源码里的新文案（保留已有译文，顺带清理失效条目）
+lupdate src -ts translations/gxde-wallpaper-chooser_zh_CN.ts -no-obsolete
+# 填写 .ts 中 type="unfinished" 的条目后，编译出 .qm
+lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
+         -qm translations/gxde-wallpaper-chooser_zh_CN.qm
+```
+
+构建时 CMake 会从 `.ts` 重新生成 `.qm` 并安装到
+`share/gxde-wallpaper-chooser/translations/`；没有 `lrelease` 的构建环境
+直接安装仓库内提交的 `.qm`。
+
 ## 产物
 
 | 产物 | 说明 |

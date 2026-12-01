@@ -60,7 +60,7 @@ void DynamicWallpaperClient::applyDynamicWallpaper(const QString &path)
     // 空串 = 停用动态壁纸，同样允许经面板走（面板会清理恢复配置）
     if (!videoPath.isEmpty() && !isVideoFile(videoPath)) {
         qWarning() << "applyDynamicWallpaper: not a video file:" << videoPath;
-        emit applyFailed(path, QStringLiteral("not a video file"));
+        emit applyFailed(path, tr("not a video file"));
         return;
     }
 
@@ -84,7 +84,7 @@ void DynamicWallpaperClient::applyDynamicWallpaper(const QString &path)
                     }
                     if (reply.isValid() && !reply.value()) {
                         // 面板明确拒绝（不可读/非视频）
-                        emit applyFailed(path, QStringLiteral("rejected by desktop panel"));
+                        emit applyFailed(path, tr("rejected by desktop panel"));
                         return;
                     }
                 }
@@ -94,7 +94,7 @@ void DynamicWallpaperClient::applyDynamicWallpaper(const QString &path)
                            << w->error().message() << "- writing restore config";
                 const QString persisted = writeRestoreConfigFallback(path);
                 if (persisted.isEmpty()) {
-                    emit applyFailed(path, QStringLiteral("fallback write failed"));
+                    emit applyFailed(path, tr("fallback write failed"));
                     return;
                 }
                 m_lastKnown = path;
