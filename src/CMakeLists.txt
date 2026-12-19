@@ -13,6 +13,10 @@ set(WALLPICKER_SOURCES
     gxde-wallpicker/lockwallpaperclient.cpp
     gxde-wallpicker/categorystore.h
     gxde-wallpicker/categorystore.cpp
+    gxde-wallpicker/folderstore.h
+    gxde-wallpicker/folderstore.cpp
+    gxde-wallpicker/slideshowstore.h
+    gxde-wallpicker/slideshowstore.cpp
     gxde-wallpicker/screensaverclient.h
     gxde-wallpicker/screensaverclient.cpp
     gxde-wallpicker/displaysettings.h

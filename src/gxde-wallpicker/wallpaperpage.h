@@ -4,7 +4,8 @@
  *   标题 / 说明文字
  *   图片位置(L): [来源下拉] [浏览(B)...] [分类(C)...]
  *   ┌ 分组缩略图网格（QScrollArea + 分组卡片流） ┐
- *   图片位置(P): [显示方式下拉]  更改图片时间间隔(N): [轮播下拉]（仅桌面模式）
+ *   图片位置(P): [显示方式下拉]  更改图片时间间隔(N): [轮播下拉]
+ *   播放顺序(O): [随机/顺序/倒序]（仅桌面模式）
  *   取消 / 保存修改（由 PickerWidget 提供）
  *
  * 交互：
@@ -13,8 +14,12 @@
  *  - 「多选」进入批量管理模式：自定义壁纸右上角出现复选框，可多选后批量
  *    加入一个或多个分类、或删除；系统壁纸不可勾选，退出多选后恢复单击应用
  *  - 「分类(C)...」新建、重命名、删除分类，分类写入用户配置持久化
- *  - 轮播间隔变更立即写 daemon（仅桌面模式）
- *  - 「浏览」可选文件夹（加入来源）或单个图片/动态壁纸（入库并立即应用）；
+ *  - 顶部「图片位置」来源同时作为轮播来源，与底部「播放顺序」一起持久化到
+ *    slideshow.json（由 gxde-daemon 的 wallpaper-slideshow 插件读取并调度）；
+ *    轮播间隔策略仍写 gsettings（仅桌面模式）
+ *  - 「浏览」可选文件夹（加入来源并持久化，重开后仍在；系统壁纸/自定义壁纸库及
+ *    其祖先/子目录为保留目录，拒绝添加）或单个图片/动态壁纸（入库并立即应用）；
+ *    已添加文件夹的来源也可在「浏览」菜单中移除（仅移除来源，不删除磁盘文件）；
  *    拖入图片/动态壁纸直接应用，拖入文件夹等同「浏览文件夹」
  *  - 锁屏模式仅支持静态图片（gxdm 不支持视频锁屏壁纸）
  */
@@ -43,8 +48,10 @@ class AppearanceClient;
 class CategoryStore;
 class DisplaySettings;
 class DynamicWallpaperClient;
+class FolderStore;
 class GroupSection;
 class LockWallpaperClient;
+class SlideshowStore;
 class ThumbnailProvider;
 
 enum class WallpaperTarget {
@@ -110,6 +117,18 @@ private:
     void populateSources();
     void browseFolder();        // 「浏览」→ 选择文件夹加入来源
     void browseWallpaperFile(); // 「浏览」→ 选择单个图片/动态壁纸并立即应用
+    // 移除当前文件夹来源（仅移除来源记录与扫描条目，不删除磁盘文件）
+    void removeCurrentFolderSource();
+    // 按当前来源过滤状态更新「移除当前文件夹来源」菜单项可用性
+    void updateFolderActions();
+    // 把持久化文件夹来源的扫描结果并入条目列表并统一来源/分组
+    QList<WallpaperEntry> mergeFolderEntries(const QList<WallpaperEntry> &base) const;
+    // 轮播来源/顺序配置：从 slideshow.json 恢复来源并校验可用性
+    void restoreSlideshowSource();
+    // 当前来源持久化到 slideshow.json（UI data "" → settings "all"）
+    void persistSlideshowSource();
+    // 把 settings 来源解析为当前可用的来源（分类/文件夹不存在返回空串）
+    QString resolveAvailableSlideshowSource(const QString &settingsSource) const;
 
     // 分类管理 / 右键归类
     void showCategoryMenu();
@@ -130,6 +149,8 @@ private:
     void addDirectorySource(const QString &dir);
     // 「浏览选择文件」与拖入文件共用：图片入库、加入列表、切换来源并应用
     void applyExternalWallpaper(const QString &pathOrUrl);
+    // 手动设置桌面壁纸时写入原始来源路径标记（锁屏/纯色/无效路径不写）
+    void recordManualSourceForDesktop(const QString &originalPath);
 
     void showDropOverlay(); // 拖拽悬停提示遮罩
     QString firstDroppablePath(const QList<QUrl> &urls) const;
@@ -157,6 +178,8 @@ private:
     DynamicWallpaperClient *m_dynamicWallpapers;
     LockWallpaperClient *m_lockWallpapers;
     CategoryStore *m_categories;
+    FolderStore *m_folders;
+    SlideshowStore *m_slideshow;
 
     QList<WallpaperEntry> m_entries;
     WallpaperTarget m_target = WallpaperTarget::Desktop;
@@ -170,12 +193,14 @@ private:
     QComboBox *m_sourceCombo = nullptr;
     QComboBox *m_methodCombo = nullptr;
     QComboBox *m_intervalCombo = nullptr;
+    QComboBox *m_orderCombo = nullptr;
     QLabel *m_titleLabel = nullptr;
     QLabel *m_subtitleLabel = nullptr;
     QLabel *m_sourceLabel = nullptr;
     QPushButton *m_categoryBtn = nullptr;
     QPushButton *m_selectBtn = nullptr;
     QAction *m_browseFileAction = nullptr;
+    QAction *m_removeFolderSourceAction = nullptr;
     QWidget *m_optionsBar = nullptr;
     QWidget *m_selectionBar = nullptr;
     QLabel *m_selectionLabel = nullptr;

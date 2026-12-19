@@ -5,16 +5,20 @@
  *   all    所有壁纸
  *   system 系统壁纸目录（/usr/share/wallpapers、/usr/share/backgrounds 等）
  *   custom daemon 自定义壁纸库（~/.config/deepin/dde-daemon/appearance/custom-wallpapers）
- *   dir:…  用户通过「浏览」添加的目录
+ *   dir:…  用户通过「浏览」添加并持久化的目录（含其所有子目录）
  *
- * 分组（group）决定网格内的分组标题，取文件父目录名；
- * 自定义壁纸库统一显示为「自定义壁纸」。
+ * 分组（group）决定网格内的分组标题：
+ *   - 系统壁纸取壁纸根目录下的一级子目录名；
+ *   - 自定义壁纸库统一显示为「自定义壁纸」；
+ *   - 用户添加的文件夹来源（dir:…）统一取该根目录的目录名；
+ *   - 其余散落文件按文件父目录名分组。
  */
 #pragma once
 
 #include <QColor>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace GxdeWallpaper {
 
@@ -38,13 +42,23 @@ QList<WallpaperEntry> scanLocalWallpapers();
 // 壁纸页用它把历史动态壁纸并入「自定义壁纸」）。
 QList<WallpaperEntry> scanLibraryDynamicWallpapers();
 
-// 指定目录扫描（「浏览」添加的来源），只取顶层图片文件。
+// 指定目录扫描（「浏览」添加的来源）：递归扫描所有子目录中的图片/视频，
+// 统一归属 dir:<根目录> 来源，group 取根目录名；位于系统壁纸根目录或自定义壁纸库
+// 内的条目保留其自然归属（system/custom），不会被改写成 dir:。
 QList<WallpaperEntry> scanDirectory(const QString &dirPath);
+
+// 将已添加文件夹（folderRoots）下的条目重新归类（含所有子目录）：
+// 统一为 dir:<根目录> 来源、group 取根目录名；嵌套注册时取最具体的根目录。
+// 保留目录（系统壁纸根目录、自定义壁纸库及其祖先/子目录）会被忽略；自然归属为
+// system/custom 的条目保持不变。用于启动/重载时把 daemon 列表、本地扫描与持久化
+// 文件夹扫描结果对齐。
+void applyFolderRoots(QList<WallpaperEntry> &entries, const QStringList &folderRoots);
 
 // 为单个文件构造条目（浏览选择/拖入单个图片或动态壁纸时用）。
 WallpaperEntry entryForFile(const QString &pathOrUrl);
 
-// 合并两个列表，按 path 去重（a 优先）。
+// 合并两个列表，按规范化（canonical）路径去重（solidcolor: 虚拟路径原样比较）；
+// 符号链接/非规范路径指向同一文件时只保留 a 中的条目（a 优先）。
 QList<WallpaperEntry> mergeEntries(const QList<WallpaperEntry> &a,
                                    const QList<WallpaperEntry> &b);
 
@@ -53,6 +67,11 @@ void classifyEntry(WallpaperEntry &entry);
 
 // 自定义壁纸库目录（与 daemon background 包一致）。
 QString wallpaperLibraryDir();
+
+// 保留目录判断：系统壁纸根目录、自定义壁纸库本身及其子目录/祖先目录（含 /、
+// $HOME、~/.config 等）以及 XDG 配置/数据目录本身，均不能作为用户文件夹来源。
+// 路径会先规范化（canonical；不存在时回退为清理后的绝对路径）。
+bool isReservedWallpaperDir(const QString &dirPath);
 
 // 按文件内容(MIME sniffing)判断是否为视频文件，扩展名伪装的普通文件不会误判。
 bool isVideoFile(const QString &path);
@@ -70,9 +89,21 @@ QStringList videoNameFilters();
 // file:// URL → 本地路径（非 URL 原样返回）。
 QString localPathOf(const QString &pathOrUrl);
 
-// 把文件拷入自定义壁纸库（md5 命名，已存在直接复用），返回库内路径。
+// 把文件拷入自定义壁纸库（md5 命名，已存在直接复用并刷新 mtime），返回库内路径；
+// 完成后按统一 retention v1 清理库内顶层旧的非 pinned 图片/视频（保留当前
+// background-uris、当前动态壁纸、分类引用与最近 10 个受管理文件）。
+// 库内文件（含大文件）优先刷新 mtime 并执行 retention；库外文件大小 >= 100 MiB
+// 时不拷贝、不触发 retention，直接返回 canonical 原路径（原文件移动/删除后引用失效）。
 // 系统壁纸目录内的文件不拷贝，返回其 canonical 路径；不可读返回原路径。
 QString persistWallpaperToLibrary(const QString &pathOrUrl);
+
+// 手动设置桌面壁纸时记录的「原始来源路径」标记（方案 A；供 gxde-daemon 轮播插件
+// 自动加入分类/文件夹及建软链接时使用，避免把 custom-wallpapers 缓存当成原始文件）。
+// 文件：$HOME/.config/GXDE/dde-file-manager/lastWallpaperSource.json
+// 内容：{"version":1,"path":"<canonical 绝对路径>","kind":"image"|"video","updated":<unix ms>}
+// 仅手动桌面壁纸写入；锁屏、纯色虚拟条目、轮播内部切换不写。QSaveFile 原子写。
+QString manualWallpaperSourceFilePath();
+bool recordManualWallpaperSource(const QString &originalPath, const QString &kind);
 
 // 纯色壁纸：用虚拟路径标识，不对应真实文件，缩略图/应用均特判。
 // 预设色：solidcolor:#RRGGBB；自定义入口：solidcolor:custom。

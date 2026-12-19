@@ -40,7 +40,8 @@ public:
     QString slideshowPolicy() const;
     void setSlideshowPolicy(const QString &policy);
 
-    // 当前壁纸 URI（Background 只读属性；空串=读取失败）
+    // 当前壁纸 URI：优先 gsettings background-uris[0]（非空时），否则回退
+    // D-Bus Background 只读属性；空串=读取失败
     QString currentWallpaper() const;
 
 signals:

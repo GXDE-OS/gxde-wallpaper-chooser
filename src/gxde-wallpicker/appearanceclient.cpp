@@ -166,14 +166,14 @@ void AppearanceClient::applyWallpaper(const QString &uri)
     }
 
     /*
-     * GXDE X11 实测契约：daemon 的 Set 内部经 com.deepin.wm 桥生效，
-     * 而 GXDE 的 WM 是 KWin、桥为静默 no-op——Set 成功返回但桌面不变。
-     * 生效路径是：
+     * GXDE X11 契约：daemon 的 Set 内部经 com.deepin.wm 桥生效；此前在
+     * GXDE X11（KWin 会话）实测该桥不处理、Set 成功返回但桌面不变
+     * （不同 WM/会话栈以实测为准）。生效路径是：
      *   1) gsettings picture-uri 持久化；
      *   2) 广播 Changed 信号驱动桌面面板立即重载。
      * daemon Set 仍保留：真实 deepin 上是正规应用路径（含自定义图片
-     * Prepare 进库的副作用），GXDE 上为无害 no-op。gsettings 已写成功时，
-     * daemon Set 的结果不再决定成败信号，避免 GXDE 上误报失败 toast。
+     * Prepare 进库的副作用）；gsettings 已写成功时，daemon Set 的结果
+     * 不再决定成败信号，避免桥不生效时误报失败 toast。
      */
     const bool wrotePictureUri = writePictureUri(uri);
     if (wrotePictureUri) {
@@ -227,10 +227,12 @@ QString AppearanceClient::slideshowPolicy() const
 
 QString AppearanceClient::currentWallpaper() const
 {
-    if (isWaylandSession()) {
-        return backgroundUris().value(0);
-    }
-
+    // 轮播/桌面面板切换可能只更新 gsettings background-uris[0]（X11 下
+    // daemon 的 Background 属性未必同步变化），优先读它保证窗口高亮同步；
+    // 为空时回退 D-Bus Background 只读属性。
+    const QStringList uris = backgroundUris();
+    if (!uris.isEmpty() && !uris.value(0).isEmpty())
+        return uris.value(0);
     return readProperty(QStringLiteral("Background"));
 }
 

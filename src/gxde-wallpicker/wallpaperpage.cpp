@@ -4,8 +4,10 @@
 #include "categorystore.h"
 #include "displaysettings.h"
 #include "dynamicwallpaperclient.h"
+#include "folderstore.h"
 #include "groupsection.h"
 #include "lockwallpaperclient.h"
+#include "slideshowstore.h"
 #include "smoothscroll.h"
 #include "thumbnailitem.h"
 #include "thumbnailprovider.h"
@@ -156,6 +158,19 @@ static const IntervalOption kIntervals[] = {
     {QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "On wake"), "wakeup"},
 };
 
+// 轮播是否开启（与插件 parse_policy 的有效策略对齐：秒数/login/wakeup；空/off/非法=关闭）。
+static bool slideshowPolicyIsActive(const QString &raw)
+{
+    const QString value = raw.trimmed();
+    if (value.isEmpty() || value == QLatin1String("off"))
+        return false;
+    if (value == QLatin1String("login") || value == QLatin1String("wakeup"))
+        return true;
+    bool ok = false;
+    const int seconds = value.toInt(&ok);
+    return ok && seconds > 0;
+}
+
 // 「图片位置(P)」下拉框的填充方式，显示名同样需要显式标注才能被提取。
 static const struct {
     WallpaperDisplayMethod method;
@@ -167,6 +182,28 @@ static const struct {
     {Center, QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Center")},
     {BackgroundSpanned, QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Span screens")},
 };
+
+// 「播放顺序(O)」下拉框：显示名 <-> slideshow.json 的 order 值
+static const struct {
+    const char *value;
+    const char *label;
+} kOrders[] = {
+    {"random", QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Random")},
+    {"sequential", QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Sequential")},
+    {"reverse", QT_TRANSLATE_NOOP("GxdeWallpaper::WallpaperPage", "Reverse")},
+};
+
+// 来源下拉 data（"" 全部壁纸）与 slideshow.json 的 source（"all"/…）映射。
+// 轮播来源即顶部「图片位置」当前来源：其余取值 system/custom/category:/dir: 原样保存。
+static QString settingsSourceForUiSource(const QString &uiSource)
+{
+    return uiSource.isEmpty() ? QStringLiteral("all") : uiSource;
+}
+
+static QString uiSourceForSettingsSource(const QString &settingsSource)
+{
+    return settingsSource == QLatin1String("all") ? QString() : settingsSource;
+}
 
 // 壁纸分组标题：内建分组用可翻译的源文案，系统壁纸目录名等按原样显示
 static QString groupDisplayName(const QString &group)
@@ -219,6 +256,8 @@ WallpaperPage::WallpaperPage(AppearanceClient *appearance,
     , m_dynamicWallpapers(dynamicWallpapers)
     , m_lockWallpapers(lockWallpapers)
     , m_categories(new CategoryStore(this))
+    , m_folders(new FolderStore(this))
+    , m_slideshow(new SlideshowStore(this))
 {
     loadCustomSolidColors();
     auto *layout = new QVBoxLayout(this);
@@ -230,13 +269,16 @@ WallpaperPage::WallpaperPage(AppearanceClient *appearance,
     setAcceptDrops(true);
 
     buildChrome();
+    // 轮播来源/顺序配置来自 slideshow.json：恢复来源过滤并校验是否仍存在
+    restoreSlideshowSource();
 
     connect(m_appearance, &AppearanceClient::wallpapersReady, this,
             [this](const QString &json) {
-                m_entries = parseListReply(json);
+                QList<WallpaperEntry> entries = parseListReply(json);
                 // daemon List 不返回库内视频：把历史动态壁纸并入（与库内
                 // 图片同属「自定义壁纸」来源/分组），保证重载后仍可见
-                m_entries = mergeEntries(m_entries, scanLibraryDynamicWallpapers());
+                entries = mergeEntries(entries, scanLibraryDynamicWallpapers());
+                m_entries = mergeFolderEntries(entries);
                 populateSources();
                 rebuildGroups();
             });
@@ -244,7 +286,7 @@ WallpaperPage::WallpaperPage(AppearanceClient *appearance,
             [this](const QString &reason) {
                 qWarning("wallpaper list failed (%s), falling back to local scan",
                          qPrintable(reason));
-                m_entries = scanLocalWallpapers();
+                m_entries = mergeFolderEntries(scanLocalWallpapers());
                 populateSources();
                 rebuildGroups();
             });
@@ -292,6 +334,9 @@ void WallpaperPage::buildChrome()
     m_sourceLabel = new QLabel(tr("Picture Location (L):"), this);
     m_sourceCombo = new QComboBox(this);
     m_sourceCombo->setMinimumWidth(200);
+    m_sourceCombo->setToolTip(
+        tr("When slideshow is enabled, desktop wallpapers switch automatically by the "
+           "current Picture Location source and Play Order (images and videos mixed)"));
     auto *browseBtn = new QPushButton(tr("Browse (B)..."), this);
     m_categoryBtn = new QPushButton(tr("Category (C)..."), this);
     m_categoryBtn->setToolTip(tr("Create, rename or delete custom categories; right-click a wallpaper to add it to a category"));
@@ -367,12 +412,28 @@ void WallpaperPage::buildChrome()
     if (idx < 0)
         idx = 0; // 未知策略回落「关闭」
     m_intervalCombo->setCurrentIndex(idx);
+    m_intervalCombo->setToolTip(
+        tr("When slideshow is enabled, desktop wallpapers switch automatically by the "
+           "current Picture Location source and Play Order (images and videos mixed)"));
+
+    auto *orderLabel = new QLabel(tr("Play Order (O):"), this);
+    m_orderCombo = new QComboBox(this);
+    for (const auto &order : kOrders)
+        m_orderCombo->addItem(tr(order.label), QString::fromLatin1(order.value));
+    const int orderIdx = m_orderCombo->findData(m_slideshow->order());
+    m_orderCombo->setCurrentIndex(orderIdx >= 0 ? orderIdx : 0);
+    m_orderCombo->setToolTip(
+        tr("Sequential plays in ascending path order, Reverse in descending order; "
+           "Random picks without repeats within a round"));
 
     optionsRow->addWidget(methodLabel);
     optionsRow->addWidget(m_methodCombo);
-    optionsRow->addSpacing(24);
+    optionsRow->addSpacing(16);
     optionsRow->addWidget(intervalLabel);
     optionsRow->addWidget(m_intervalCombo);
+    optionsRow->addSpacing(16);
+    optionsRow->addWidget(orderLabel);
+    optionsRow->addWidget(m_orderCombo);
     optionsRow->addStretch();
     m_rootLayout->addWidget(m_optionsBar);
 
@@ -384,8 +445,17 @@ void WallpaperPage::buildChrome()
         m_appearance->setSlideshowPolicy(
             m_intervalCombo->itemData(index).toString());
     });
+    connect(m_orderCombo, &QComboBox::activated, this, [this](int index) {
+        const QString order = m_orderCombo->itemData(index).toString();
+        if (!m_slideshow->setOrder(order)) {
+            const int current = m_orderCombo->findData(m_slideshow->order());
+            if (current >= 0)
+                m_orderCombo->setCurrentIndex(current);
+        }
+    });
     connect(m_sourceCombo, &QComboBox::activated, this, [this](int) {
         m_sourceFilter = m_sourceCombo->currentData().toString();
+        persistSlideshowSource();
         // 切换视图后不可见的选中项不应继续参与删除
         if (m_selectionMode && !m_selectedPaths.isEmpty()) {
             m_selectedPaths.clear();
@@ -408,6 +478,14 @@ void WallpaperPage::buildChrome()
     browseMenu->addAction(tr("Select Folder (F)..."), this, &WallpaperPage::browseFolder);
     m_browseFileAction = browseMenu->addAction(
         tr("Select Image or Dynamic Wallpaper (P)..."), this, &WallpaperPage::browseWallpaperFile);
+    browseMenu->addSeparator();
+    m_removeFolderSourceAction = browseMenu->addAction(
+        tr("Remove Current Folder Source"), this, &WallpaperPage::removeCurrentFolderSource);
+    m_removeFolderSourceAction->setToolTip(
+        tr("Remove the current folder source without deleting wallpaper files; "
+           "only available when the current picture location is an added folder"));
+    m_removeFolderSourceAction->setEnabled(false);
+    browseMenu->setToolTipsVisible(true);
     browseBtn->setMenu(browseMenu);
 
     // 拖拽悬停提示遮罩（对鼠标事件透明，拖拽事件继续落到本页）
@@ -475,6 +553,12 @@ void WallpaperPage::setTarget(WallpaperTarget target)
 void WallpaperPage::reload()
 {
     m_thumbnails->invalidate();
+    m_folders->reload();
+    // 先并入持久化文件夹来源（本地扫描，不依赖 daemon 列表返回）；
+    // 列表返回后 wallpapersReady/listFailed 会用最新结果整体重建。
+    m_entries = mergeFolderEntries(m_entries);
+    populateSources();
+    rebuildGroups();
     m_appearance->fetchWallpapers();
     m_dynamicWallpapers->fetchCurrentDynamicWallpaper();
     if (isLockTarget())
@@ -538,24 +622,85 @@ void WallpaperPage::populateSources()
         }
     }
 
-    // 浏览添加过的目录来源
-    QStringList dirKeys;
+    // 浏览添加过的目录来源：已持久化的文件夹（即使暂时为空/不可用也可在此移除），
+    // 以及条目里出现的其它 dir: 来源（如外部动态壁纸的父目录）
+    QStringList dirRoots = m_folders->folders();
     for (const auto &e : m_entries) {
-        if (e.sourceKey.startsWith(QLatin1String("dir:"))
-            && !dirKeys.contains(e.sourceKey))
-            dirKeys << e.sourceKey;
+        if (!e.sourceKey.startsWith(QLatin1String("dir:")))
+            continue;
+        const QString root = e.sourceKey.mid(4);
+        if (!dirRoots.contains(root))
+            dirRoots << root;
     }
-    dirKeys.sort();
-    if (!dirKeys.isEmpty())
+    dirRoots.sort();
+    if (!dirRoots.isEmpty())
         m_sourceCombo->insertSeparator(m_sourceCombo->count());
-    for (const QString &key : dirKeys)
-        m_sourceCombo->addItem(QDir(key.mid(4)).dirName(), key);
+    for (const QString &root : dirRoots) {
+        const QString key = QStringLiteral("dir:") + root;
+        QString name = QDir(root).dirName();
+        if (name.isEmpty())
+            name = root;
+        m_sourceCombo->addItem(name, key);
+        m_sourceCombo->setItemData(m_sourceCombo->count() - 1, root, Qt::ToolTipRole);
+    }
 
     int idx = m_sourceCombo->findData(previous);
     if (idx < 0)
         idx = 0;
     m_sourceCombo->setCurrentIndex(idx);
     m_sourceFilter = m_sourceCombo->itemData(idx).toString();
+    // 原来源已不存在（分类/文件夹被删等）：回退全部并写回 slideshow.json
+    if (m_sourceFilter != previous)
+        persistSlideshowSource();
+}
+
+QString WallpaperPage::resolveAvailableSlideshowSource(
+    const QString &settingsSource) const
+{
+    if (settingsSource == QLatin1String("all")
+            || settingsSource == QLatin1String("system")
+            || settingsSource == QLatin1String("custom"))
+        return settingsSource;
+
+    static const QString categoryPrefix = QStringLiteral("category:");
+    if (settingsSource.startsWith(categoryPrefix)) {
+        const QString name = settingsSource.mid(categoryPrefix.size());
+        return m_categories->contains(name) ? settingsSource : QString();
+    }
+
+    static const QString dirPrefix = QStringLiteral("dir:");
+    if (settingsSource.startsWith(dirPrefix)) {
+        const QString root = settingsSource.mid(dirPrefix.size());
+        const QString normalized = FolderStore::normalizedPath(root);
+        for (const QString &folder : m_folders->folders()) {
+            if (folder == root || (!normalized.isEmpty() && folder == normalized))
+                return dirPrefix + folder;
+        }
+        return QString();
+    }
+    return QString();
+}
+
+void WallpaperPage::restoreSlideshowSource()
+{
+    const QString resolved = resolveAvailableSlideshowSource(m_slideshow->source());
+    if (!resolved.isEmpty()) {
+        m_sourceFilter = uiSourceForSettingsSource(resolved);
+        return;
+    }
+
+    // 保存的来源已不存在（分类/文件夹被删等）：回退全部并写回 all
+    m_sourceFilter.clear();
+    if (!m_slideshow->setSource(QStringLiteral("all")))
+        qWarning("failed to persist slideshow source fallback");
+}
+
+void WallpaperPage::persistSlideshowSource()
+{
+    const QString settingsSource = settingsSourceForUiSource(m_sourceFilter);
+    if (m_slideshow->source() != settingsSource
+            && !m_slideshow->setSource(settingsSource))
+        qWarning("failed to persist slideshow source %s", qPrintable(settingsSource));
 }
 
 void WallpaperPage::rebuildGroups()
@@ -567,6 +712,7 @@ void WallpaperPage::rebuildGroups()
         group->deleteLater();
     }
     m_groups.clear();
+    updateFolderActions(); // 来源过滤可能变化：同步「移除当前文件夹来源」可用性
 
     struct GroupData {
         QString title;
@@ -649,7 +795,11 @@ void WallpaperPage::rebuildGroups()
                                          m_scrollContent);
         // 连接放循环外：每组只连一次，避免每张卡重复触发
         connect(section, &GroupSection::itemClicked, this,
-                &WallpaperPage::applyWallpaper);
+                [this](const QString &path) {
+                    // 缩略图单击/右键「设为桌面壁纸」：记录条目原始路径（锁屏/纯色跳过）
+                    recordManualSourceForDesktop(path);
+                    applyWallpaper(path);
+                });
         connect(section, &GroupSection::itemHovered, this,
                 [this](const QString &path) {
                     if (isSolidColorPath(path))
@@ -733,6 +883,22 @@ void WallpaperPage::onThumbnailReady(const QString &path, const QPixmap &pixmap)
                 item->setPixmap(pixmap);
         }
     }
+}
+
+void WallpaperPage::recordManualSourceForDesktop(const QString &originalPath)
+{
+    // 仅手动设置桌面壁纸时写入原始来源标记；锁屏目标、纯色虚拟条目、
+    // 不存在的路径不写（轮播内部切换不经过 chooser，不会写标记）。
+    if (isLockTarget() || isSolidColorPath(originalPath))
+        return;
+    if (!QFileInfo(originalPath).isFile())
+        return;
+
+    const QString kind = isVideoFile(originalPath)
+        ? QStringLiteral("video") : QStringLiteral("image");
+    if (!recordManualWallpaperSource(originalPath, kind))
+        qWarning("failed to record manual wallpaper source marker for %s",
+                 qPrintable(originalPath));
 }
 
 void WallpaperPage::applyWallpaper(const QString &path)
@@ -941,12 +1107,128 @@ void WallpaperPage::browseWallpaperFile()
 
 void WallpaperPage::addDirectorySource(const QString &dir)
 {
-    const QString key = QStringLiteral("dir:") + dir;
-    const auto scanned = scanDirectory(dir);
-    if (scanned.isEmpty())
+    const QString root = FolderStore::normalizedPath(dir);
+    if (root.isEmpty())
         return;
-    m_entries = mergeEntries(m_entries, scanned);
-    m_sourceFilter = key;
+
+    // 系统壁纸根目录、自定义壁纸库及其祖先/子目录是保留目录：拒绝添加，
+    // 避免把 system/custom 条目劫持成 dir:<根>（如 DFileDialog 默认起始目录
+    // /usr/share/wallpapers、$HOME、~/.config、/ 等）。
+    if (isReservedWallpaperDir(root)) {
+        showWarning(
+            this, tr("Cannot add folder source"),
+            tr("The folder %1 belongs to the system wallpaper directories or the custom "
+               "wallpaper library, or contains them; it cannot be added as a folder source. "
+               "Choose another folder.").arg(root));
+        return;
+    }
+    if (!QFileInfo(root).isDir())
+        return;
+
+    // 空目录同样记入来源（之后放入图片，重载/重新选择即可见）；
+    // add() 已包含同一路径时幂等，但会重新扫描并把新增文件并入。
+    if (!m_folders->add(root)) {
+        showWarning(this, tr("Cannot add folder source"),
+                    tr("Failed to save folder source %1.").arg(root));
+        return;
+    }
+    m_entries = mergeFolderEntries(m_entries);
+    m_sourceFilter = QStringLiteral("dir:") + root;
+    persistSlideshowSource();
+    populateSources();
+    rebuildGroups();
+}
+
+QList<WallpaperEntry> WallpaperPage::mergeFolderEntries(
+    const QList<WallpaperEntry> &base) const
+{
+    // FolderStore 已在加载/添加时过滤保留目录，这里再做一层防御，确保无论如何
+    // 都不会把系统壁纸/自定义壁纸库及其祖先目录当作文件夹来源扫描或重归类。
+    QStringList roots;
+    for (const QString &root : m_folders->folders()) {
+        if (!isReservedWallpaperDir(root))
+            roots << root;
+    }
+    QList<WallpaperEntry> entries = base;
+    for (const QString &root : roots)
+        entries = mergeEntries(entries, scanDirectory(root));
+    // 已添加文件夹（含所有子目录）统一归属 dir:<根目录>：daemon 列表/本地扫描
+    // 里落在这些根目录下的条目也一并改归文件夹来源，重开后行为一致。
+    applyFolderRoots(entries, roots);
+
+    // 文件夹内容可能已在磁盘上变化：清掉已不存在的来源条目，避免重扫后残留死卡片
+    if (!roots.isEmpty()) {
+        QSet<QString> rootKeys;
+        for (const QString &root : roots)
+            rootKeys.insert(QStringLiteral("dir:") + root);
+        for (int i = entries.size() - 1; i >= 0; --i) {
+            const WallpaperEntry &entry = entries.at(i);
+            if (rootKeys.contains(entry.sourceKey) && !QFileInfo::exists(entry.path))
+                entries.removeAt(i);
+        }
+    }
+    return entries;
+}
+
+void WallpaperPage::updateFolderActions()
+{
+    if (!m_removeFolderSourceAction)
+        return;
+    // 仅当「图片位置」当前选中的是已持久化的文件夹来源时可用
+    const bool persistedFolderSource =
+        m_sourceFilter.startsWith(QLatin1String("dir:"))
+        && m_folders->contains(m_sourceFilter.mid(4));
+    m_removeFolderSourceAction->setEnabled(persistedFolderSource);
+}
+
+void WallpaperPage::removeCurrentFolderSource()
+{
+    if (!m_sourceFilter.startsWith(QLatin1String("dir:")))
+        return;
+    const QString root = m_sourceFilter.mid(4);
+    if (!m_folders->contains(root))
+        return;
+
+    if (!askConfirm(
+            this, tr("Remove Folder Source"),
+            tr("Remove folder %1 from picture locations? Wallpaper files will not be removed.")
+                .arg(root),
+            tr("Remove")))
+        return;
+
+    if (!m_folders->remove(root)) {
+        showWarning(this, tr("Cannot remove folder source"),
+                    tr("Failed to remove folder source %1.").arg(root));
+        return;
+    }
+
+    // 不删除磁盘文件：只从条目列表移除该文件夹来源的扫描结果。
+    // 若其中的图片仍属于系统壁纸/自定义壁纸库，或落在其它已注册文件夹下，则保留并重新归类。
+    const QString removedKey = QStringLiteral("dir:") + root;
+    const QStringList remainingRoots = m_folders->folders();
+    QList<WallpaperEntry> kept;
+    for (const WallpaperEntry &entry : m_entries) {
+        if (entry.sourceKey != removedKey) {
+            kept << entry;
+            continue;
+        }
+        WallpaperEntry candidate = entry;
+        classifyEntry(candidate); // 去掉文件夹来源后的自然归属（system/custom/父目录）
+        QList<WallpaperEntry> single{candidate};
+        applyFolderRoots(single, remainingRoots);
+        candidate = single.first();
+        const bool fromDefaultSource = candidate.sourceKey == QLatin1String("system")
+            || candidate.sourceKey == QLatin1String("custom");
+        const bool fromRemainingFolder = candidate.sourceKey.startsWith(QLatin1String("dir:"))
+            && remainingRoots.contains(candidate.sourceKey.mid(4));
+        if (fromDefaultSource || fromRemainingFolder)
+            kept << candidate;
+    }
+    m_entries = kept;
+    applyFolderRoots(m_entries, remainingRoots);
+
+    m_sourceFilter.clear();
+    persistSlideshowSource();
     populateSources();
     rebuildGroups();
 }
@@ -967,6 +1249,10 @@ void WallpaperPage::applyExternalWallpaper(const QString &pathOrUrl)
         return;
     }
 
+    // 手动浏览/拖入：在 persistWallpaperToLibrary() 之前记录原始外部路径（锁屏不写）；
+    // 即使随后拷入库并实际应用库内路径，标记仍保持外部原文件路径。
+    recordManualSourceForDesktop(path);
+
     // 图片拷入自定义壁纸库（与 daemon 应用时 Prepare 入库的契约一致，
     // 重新加载后仍出现在「自定义壁纸」；视频由桌面面板入库，条目记原始路径）
     if (!isVideoFile(path)) {
@@ -975,7 +1261,14 @@ void WallpaperPage::applyExternalWallpaper(const QString &pathOrUrl)
             path = persisted;
     }
 
-    const WallpaperEntry entry = entryForFile(path);
+    WallpaperEntry entry = entryForFile(path);
+    // 图片成功入库后 path 已在自定义壁纸库（自然归属 custom）；只有视频或入库失败
+    // 仍保留原始路径时，若落在已添加文件夹内，才统一归到 dir:<根目录>，切换来源后卡片可见
+    {
+        QList<WallpaperEntry> single{entry};
+        applyFolderRoots(single, m_folders->folders());
+        entry = single.first();
+    }
     bool exists = false;
     for (const auto &e : m_entries) {
         if (e.path == entry.path) {
@@ -987,7 +1280,20 @@ void WallpaperPage::applyExternalWallpaper(const QString &pathOrUrl)
         m_entries = mergeEntries(m_entries, QList<WallpaperEntry>{entry});
 
     // 来源切到新条目所在分组，应用后卡片可见、高亮
-    m_sourceFilter = entry.sourceKey;
+    //
+    // 例外：轮播开启且当前来源是分类/文件夹时，保留当前来源不切换——否则插件
+    // 会把 slideshow.json 的来源看成刚切过去的 custom 而无法把这张壁纸自动加入
+    // 用户当前选择的分类/文件夹（方案 A）。此时条目照常并入 m_entries，插件负责
+    // 把原始路径加入分类 / 复制或软链接进文件夹；已打开的窗口可能需重新打开才能
+    // 看到插件新增的条目。
+    const bool keepSourceForAutoAdd = !isLockTarget()
+        && (m_sourceFilter.startsWith(QLatin1String("category:"))
+            || m_sourceFilter.startsWith(QLatin1String("dir:")))
+        && slideshowPolicyIsActive(m_appearance->slideshowPolicy());
+    if (!keepSourceForAutoAdd) {
+        m_sourceFilter = entry.sourceKey;
+        persistSlideshowSource();
+    }
     populateSources();
     rebuildGroups();
 
@@ -1114,6 +1420,8 @@ void WallpaperPage::renameCategoryInteractive(const QString &name)
     if (m_sourceFilter == QStringLiteral("category:") + name)
         m_sourceFilter = QStringLiteral("category:") + newName;
     refreshCategories();
+    // 当前来源为被重命名分类时，同步写回新名字
+    persistSlideshowSource();
 }
 
 void WallpaperPage::deleteCategoryInteractive(const QString &name)
@@ -1130,6 +1438,8 @@ void WallpaperPage::deleteCategoryInteractive(const QString &name)
     if (m_sourceFilter == QStringLiteral("category:") + name)
         m_sourceFilter.clear();
     refreshCategories();
+    // 当前来源为被删除分类时，回退 all 并写回
+    persistSlideshowSource();
 }
 
 void WallpaperPage::refreshCategories()
@@ -1158,6 +1468,7 @@ void WallpaperPage::showCategoryMenu()
                 const int idx = m_sourceCombo->findData(m_sourceFilter);
                 if (idx >= 0)
                     m_sourceCombo->setCurrentIndex(idx);
+                persistSlideshowSource();
                 rebuildGroups();
             });
             sub->addAction(tr("Rename..."), this,
@@ -1214,7 +1525,10 @@ void WallpaperPage::showItemContextMenu(const QString &path,
 
     menu.addSeparator();
     menu.addAction(isLockTarget() ? tr("Set as Lock Screen Wallpaper") : tr("Set as Desktop Wallpaper"),
-                   this, [this, path] { applyWallpaper(path); });
+                   this, [this, path] {
+                       recordManualSourceForDesktop(path);
+                       applyWallpaper(path);
+                   });
 
     if (canDeleteWallpaper(path)) {
         menu.addAction(QIcon::fromTheme(QStringLiteral("edit-delete")),

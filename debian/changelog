@@ -1,3 +1,82 @@
+gxde-wallpaper-chooser (0.2.12) UNRELEASED; urgency=medium
+
+  * feat: 新增 SlideshowStore（~/.config/GXDE/gxde-wallpaper-chooser/slideshow.json，
+    QSaveFile 原子写）：保存轮播来源 source（all/system/custom/category:<name>/
+    dir:<abs-path>）与播放顺序 order（random/sequential/reverse）；缺省/非法值回退
+    all/random
+  * feat: 顶部「图片位置」来源下拉兼作轮播来源并持久化；启动时恢复来源过滤与播放顺序，
+    保存的分类/文件夹来源被删时回退 all 并写回；来源下拉切换、分类菜单查看/重命名/删除、
+    添加/移除文件夹、浏览/拖入文件等路径均同步写回 slideshow.json
+  * feat: 底部选项行新增「播放顺序(O)」随机/顺序/倒序（仅桌面模式，切换即持久化），
+    并给来源/间隔/顺序下拉补充轮播说明 tooltip
+  * fix: AppearanceClient::currentWallpaper() 优先读取 gsettings
+    background-uris[0]（非空时），否则回退 D-Bus Background，修复 X11/轮播切换后
+    窗口高亮不同步
+  * feat: persistWallpaperToLibrary() 增加统一 custom-wallpapers retention v1：
+    顶层受管理图片/视频上限 10 个；pinned = background-uris 本地路径 +
+    dynamicWallpaper 当前视频 + categories.json 库内 paths + 本次 keep；非 pinned
+    按 mtime 最旧优先清理，复用库内文件刷新 mtime，失败仅告警；手动删除入口保持；
+    库内文件（含 >=100MiB 大文件）优先刷新 mtime 并执行 retention，与面板/daemon
+    顺序一致；库外 >=100MiB 不复制、直接引用 canonical 原路径且不触发 retention
+  * fix: FolderStore::load 将保留目录（系统壁纸根/自定义壁纸库及其祖先/子目录）
+    及无效/重复项从持久化 folders.json 剔除，若与磁盘内容不同则原子写回，保持
+    有效普通目录及顺序、不删除磁盘文件；来源指向被剔除项时按现有回退逻辑处理
+  * i18n: 补齐轮播来源/播放顺序相关中文翻译
+  * docs: 重写 README 为「gxde-daemon wallpaper-slideshow 插件调度 + 图文视频混合轮播」
+    新契约：chooser 只写 slideshow.json 与 gsettings 间隔；插件按
+    all/system/custom/category/dir 读取播放列表（分类/根路径取自
+    categories.json/folders.json），支持随机/顺序/倒序及 slideshow-state.json；
+    优先调用桌面面板 transient 接口（SetWallpaperTransient/
+    SetDynamicWallpaperTransient，gxde-desktop-panel 6.4.39+）不拷入库，旧面板/
+    deepin-daemon 4.0.22+ 回退与手动设置持久化入库的差异；补充 gxde-daemon 1.3.24+
+    插件、deepin-daemon 4.0.22+、custom-wallpapers retention v1、失效播放项/空池
+    行为与已知限制说明；补充手动设置（chooser 单击/右键、锁屏 gxdm override、文件管理器
+    右键）与轮播开关/重排计时/从手动项继续的交互，全部失效时
+    默认壁纸→自带壁纸→黑色底回退（不覆盖轮播进度、不删失效文件），以及 100 MiB
+    大文件引用原路径的限制；修正视频回退表述（transient 失败回退旧面板
+    SetDynamicWallpaper 一次，再失败换候选/回退链，不对同一视频重复重试）并补充
+    手动检测限制（相同壁纸可能不触发事件、约 2s 抑制窗口、重选历史图窗口后识别）
+  * feat: 手动设置桌面壁纸时写入原始路径标记
+    ~/.config/GXDE/dde-file-manager/lastWallpaperSource.json（JSON
+    version/path/kind/updated，QSaveFile 原子写）：缩略图单击/右键、
+    浏览/拖入（persist 前记录外部原始路径）、视频均记录；锁屏/纯色/轮播
+    transient 不写；供 gxde-daemon 插件方案 A 自动加入分类/文件夹时保留
+    原始文件名并避免软链接指向 custom-wallpapers 缓存
+  * docs: README 补充方案 A 契约（轮播开启时手动壁纸自动加入当前来源：
+    category 直接加入原始路径、dir 原文件已在文件夹则无操作/<100MiB 复制/
+    >=100MiB 软链接指向原文件、重名 " (N)" 后缀、文件名+大小→MD5 去重且
+    不覆盖；all/system/custom 或轮播关闭不自动加入；不自动创建未命名分类；
+    分类仍可改名；已打开窗口可能需重开；原始路径标记格式/用途与清理边界）
+  * test: 隔离 harness 增加原始路径标记测试（外部浏览保留原始路径、缩略图/
+    右键/符号链接 canonical、视频、锁屏与纯色不覆盖），并加 sandbox 守卫
+    防止误写真实 HOME/XDG
+  * fix: 轮播开启且当前来源为分类/文件夹时，浏览/拖入外部文件不再先把来源
+    切到 custom（否则插件无法按方案 A 自动加入当前分类/文件夹）；保留当前
+    来源，由插件把原始路径加入分类或复制/软链接进文件夹；其它来源/轮播关闭
+    时仍按原行为切到新条目所在分组
+
+ -- shenmo <shenmo@spark-app.store>  Sat, 19 Dec 2026 19:00:01 +0800
+
+gxde-wallpaper-chooser (0.2.11) UNRELEASED; urgency=medium
+
+  * feat: 「浏览→选择文件夹」添加的文件夹来源持久化到
+    ~/.config/GXDE/gxde-wallpaper-chooser/folders.json，重开窗口后仍在
+  * feat: 已添加文件夹（含所有子目录中的图片/视频）统一归属 dir:<根目录> 来源，
+    分组标题取根目录名；启动/重载时自动递归扫描持久化目录
+  * feat: 「浏览」菜单新增「移除当前文件夹来源」（仅当前来源为已添加文件夹时可用），
+    移除后写回 folders.json 并从「图片位置」下拉与分组中移除，不删除磁盘文件
+  * fix: 拒绝把系统壁纸根目录、自定义壁纸库及其祖先/子目录添加为文件夹来源并弹出
+    警告；folders.json 老数据/手工编辑中的这类保留目录同样不会劫持 system/custom
+    来源，scanDirectory/applyFolderRoots 始终保留 system/custom 自然归属
+  * fix: mergeEntries 按规范化（canonical）路径去重，避免符号链接/非规范路径产生
+    重复卡片；纯色虚拟路径保持原样比较
+  * docs: README 补充来源/分组含义、文件夹来源持久化与移除、保留目录限制说明；
+    修正静态壁纸应用与轮播契约（Wayland/X11 分流、gsettings 权威键、daemon 轮播池/
+    Showed 去重/login/wakeup 语义），并补充 GXDE Wayland(flakewm) 下
+    deepin-daemon 4.0.21+ 的 background-uris 回退修复说明
+
+ -- shenmo <shenmo@spark-app.store>  Sat, 19 Dec 2026 17:11:55 +0800
+
 gxde-wallpaper-chooser (0.2.10) UNRELEASED; urgency=medium
 
   * i18n: 补全「图片位置」填充方式（填充/拉伸/适应/居中/跨屏）的中文翻译
