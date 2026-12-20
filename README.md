@@ -11,7 +11,7 @@ GXDE 壁纸与屏保选择器——旧 `gxde-wallpaper-chooser-wayland`（`gxde-
 
 | 组件 | 版本 | 职责 |
 |---|---|---|
-| `gxde-wallpaper-chooser` | 0.2.12+ | 本仓库。壁纸/锁屏/屏保 UI；写入 `slideshow.json`、`categories.json`、`folders.json` 与 gsettings 轮播间隔；手动设置壁纸。**不负责轮播调度**。 |
+| `gxde-wallpaper-chooser` | 0.2.13+ | 本仓库。壁纸/锁屏/屏保 UI；写入 `slideshow.json`、`categories.json`、`folders.json` 与 gsettings 轮播间隔；手动设置壁纸。**不负责轮播调度**。 |
 | `gxde-daemon` | 1.3.24+ | 提供 `wallpaper-slideshow` 插件（manifest：`manifests/wallpaper-slideshow.json`，可执行文件：`/usr/libexec/gxde-daemon/wallpaper-slideshow/gxde-wallpaper-slideshow`），由 `gxde-daemon-manager` 在登录会话监督启动，不占用 D-Bus 名。读取 chooser 配置并调度图片/视频轮播。 |
 | `gxde-desktop-panel` | 6.4.39+ | 桌面面板。提供非持久化 `SetWallpaperTransient` / `SetDynamicWallpaperTransient`（轮播优先调用，只引用原文件、**不拷贝入库**）与持久化 `SetWallpaper` / `SetDynamicWallpaper`（手动设置/旧版回退，会入库）。面板负责实际应用、持久化与桌面刷新。 |
 | `deepin-daemon` | 4.0.22+ | 只保留薄壁纸切换 API：`com.deepin.daemon.Appearance.Set("background", ...)`，以及 GXDE Wayland（flakewm）下 `com.deepin.wm` 调用失败时回退写 `com.deepin.dde.appearance background-uris[0]`；保留 `WallpaperSlideShow` 设置同步。**不再内置轮播调度**（4.0.21 及更早仍带内建调度，需升级到 4.0.22+ 避免与插件重复调度）。 |
@@ -234,9 +234,11 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
     轮播/面板只更新 `background-uris` 时，重新打开窗口也能同步高亮。
 - **手动设置与轮播的交互**：
   - 壁纸页单击缩略图或右键「设为桌面壁纸」：按上面的静态/视频路径立即应用；
-    右键「设为锁屏壁纸」或锁屏页签单击则经 gxdm
-    `top.gxde.DisplayManager.SetLockWallpaperOverride(path)` 设置锁屏覆盖（仅静态图），
-    不改桌面壁纸。
+    右键「设为锁屏壁纸」或锁屏页签单击则优先经 gxde-lock 2.x 的
+    `top.gxde.Lock.SetLockWallpaperOverride(path)` 设置锁屏壁纸（仅静态图；gxde-lock
+    会保存到 `~/.local/share/gxde-lock/lock-wallpaper-override` 并转发 gxdm 登录界面），
+    不改桌面壁纸；服务不可用或调用失败时才回退旧 gxdm 的
+    `top.gxde.DisplayManager.SetLockWallpaperOverride(path)`。
   - 文件管理器右键「设为壁纸」：静态图走文件管理器设置流程（Wayland 持久化图片后写
     `background-uris[0]`；X11 调 daemon `Appearance.Set("Background", path)`），并同步
     gxdm 锁屏覆盖；右键「设为动态壁纸」调用桌面面板持久化
@@ -270,10 +272,15 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
     （约 2 秒）内发生的手动设置可能被忽略；重选之前播放过的图片若落在该窗口内可能暂不
     识别，窗口结束后可被识别。
 - **桌面壁纸 / 锁屏壁纸分离**：顶部「壁纸」页签只改桌面（静态图走
-  Appearance/gsettings，视频走桌面面板）；「锁屏」页签通过 gxdm 的
-  `top.gxde.DisplayManager.SetLockWallpaperOverride(path)` 单独设置锁屏壁纸，
-  用 `LockWallpaperOverride()` 回读当前覆盖并高亮。锁屏不支持视频（页签内会过滤
-  视频卡片）；锁屏快照同样参与「取消」恢复，原本没有覆盖时取消会清除覆盖。
+  Appearance/gsettings，视频走桌面面板）；「锁屏」页签通过 gxde-lock 的
+  `top.gxde.Lock.SetLockWallpaperOverride(path)` 单独设置锁屏壁纸，用
+  `top.gxde.Lock.LockWallpaperOverride()` 回读当前覆盖并高亮；仅当 `top.gxde.Lock`
+  不可用或 D-Bus 调用失败时回退 gxdm 的 `top.gxde.DisplayManager`。锁屏不支持视频
+  （页签内会过滤视频卡片）；锁屏快照同样参与「取消」恢复，原本没有覆盖时取消会清除覆盖。
+  由于 gxde-lock/gxdm 保存的是 override 副本，chooser 在设置成功时把用户选择的原始路径
+  记到 `~/.config/GXDE/gxde-wallpaper-chooser/lock-wallpaper-source.json`；重新打开
+  窗口时若副本内容与原始文件一致（同大小+MD5）则高亮/快照映射回原条目，否则回退副本
+  路径。清除锁屏覆盖或通过外部工具换图后该标记会被清除/忽略。
 - **来源与分组（chooser 视图）**：「图片位置」下拉按条目的来源过滤：`all` 全部壁纸、
   `system` 系统壁纸目录（`/usr/share/wallpapers`、`/usr/share/backgrounds` 等）、
   `custom` daemon 自定义壁纸库、`dir:<根目录>` 用户通过「浏览」添加并持久化的

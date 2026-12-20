@@ -1,3 +1,19 @@
+gxde-wallpaper-chooser (0.2.13) UNRELEASED; urgency=medium
+
+  * fix: 修复锁屏壁纸设置后不生效的问题。gxde-lock 2.x 使用会话总线
+    top.gxde.Lock（保存 ~/.local/share/gxde-lock/lock-wallpaper-override
+    并转发 gxdm 登录界面），旧实现只调用 gxdm 的
+    top.gxde.DisplayManager，仅写登录界面覆盖文件，锁屏本身不会读取。
+    现在优先调用 top.gxde.Lock，服务不可用或 D-Bus 调用失败时再回退
+    top.gxde.DisplayManager；成功设置/清除后维护
+    ~/.config/GXDE/gxde-wallpaper-chooser/lock-wallpaper-source.json，
+    重新打开窗口时把 override 副本路径映射回用户选择的原条目，保证高亮
+    与「取消」恢复都使用原图
+  * docs: README 更新锁屏壁纸接口契约（top.gxde.Lock 优先、gxdm 回退、
+    原始路径标记与恢复行为）
+
+ -- shenmo <shenmo@spark-app.store>  Sun, 20 Dec 2026 18:50:00 +0800
+
 gxde-wallpaper-chooser (0.2.12) UNRELEASED; urgency=medium
 
   * feat: 新增 SlideshowStore（~/.config/GXDE/gxde-wallpaper-chooser/slideshow.json，
