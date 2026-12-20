@@ -7,10 +7,11 @@
  *   {
  *     "version": 1,
  *     "source": "all",          // all | system | custom | category:<name> | dir:<abs-path>
- *     "order": "random"         // random | sequential | reverse
+ *     "order": "random",        // random | sequential | reverse
+ *     "lockFollow": false       // true = 锁屏跟随轮播（静态图），false = 保持手动锁屏
  *   }
  *
- * 默认 source=all、order=random；读取到非法值/缺失字段时回退默认。
+ * 默认 source=all、order=random、lockFollow=false；读取到非法值/缺失字段时回退默认。
  * 间隔策略（关闭/秒数/login/wakeup）仍由 gsettings
  * com.deepin.dde.appearance wallpaper-slideshow 保存，由插件监听。
  */
@@ -29,10 +30,13 @@ public:
 
     QString source() const;
     QString order() const;
+    bool lockFollow() const;
 
     // 设置来源/播放顺序；非法值返回 false 且不改动当前配置
     bool setSource(const QString &source);
     bool setOrder(const QString &order);
+    // 设置锁屏是否跟随轮播；立即持久化
+    bool setLockFollow(bool enabled);
 
     // 重新从磁盘读取 slideshow.json
     void reload();
@@ -52,10 +56,13 @@ signals:
 
 private:
     void load();
-    bool save() const;
+    // lockFollowAuthoritative=false 时保留磁盘上其它写入方（插件）更新的
+    // lockFollow，避免旧窗口用内存值覆盖插件的「手动锁屏 → 关闭跟随」。
+    bool save(bool lockFollowAuthoritative = true);
 
     QString m_source;
     QString m_order;
+    bool m_lockFollow = false;
 };
 
 } // namespace GxdeWallpaper

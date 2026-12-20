@@ -44,6 +44,7 @@
 #include <QSaveFile>
 #include <QScrollArea>
 #include <QSet>
+#include <QSignalBlocker>
 #include <QStandardPaths>
 #include <QToolTip>
 #include <QUrl>
@@ -426,6 +427,15 @@ void WallpaperPage::buildChrome()
         tr("Sequential plays in ascending path order, Reverse in descending order; "
            "Random picks without repeats within a round"));
 
+    m_lockFollowCheck = new QCheckBox(tr("Lock screen follows slideshow"), this);
+    m_lockFollowCheck->setObjectName(QStringLiteral("lockFollowCheck"));
+    m_lockFollowCheck->setChecked(m_slideshow->lockFollow());
+    m_lockFollowCheck->setToolTip(
+        tr("When enabled, the lock screen follows the current static slideshow "
+           "wallpaper. Video wallpapers do not change the lock screen (the "
+           "previous image stays). Setting a lock screen wallpaper manually "
+           "turns this off."));
+
     optionsRow->addWidget(methodLabel);
     optionsRow->addWidget(m_methodCombo);
     optionsRow->addSpacing(16);
@@ -434,6 +444,8 @@ void WallpaperPage::buildChrome()
     optionsRow->addSpacing(16);
     optionsRow->addWidget(orderLabel);
     optionsRow->addWidget(m_orderCombo);
+    optionsRow->addSpacing(16);
+    optionsRow->addWidget(m_lockFollowCheck);
     optionsRow->addStretch();
     m_rootLayout->addWidget(m_optionsBar);
 
@@ -453,6 +465,12 @@ void WallpaperPage::buildChrome()
                 m_orderCombo->setCurrentIndex(current);
         }
     });
+    connect(m_lockFollowCheck, &QCheckBox::toggled, this, [this](bool enabled) {
+        if (!m_slideshow->setLockFollow(enabled))
+            syncLockFollowCheck();
+    });
+    connect(m_slideshow, &SlideshowStore::changed, this,
+            &WallpaperPage::syncLockFollowCheck);
     connect(m_sourceCombo, &QComboBox::activated, this, [this](int) {
         m_sourceFilter = m_sourceCombo->currentData().toString();
         persistSlideshowSource();
@@ -592,6 +610,31 @@ QString WallpaperPage::currentHighlightPath() const
         return m_currentLockPath;
     return QUrl(m_currentUri).isLocalFile() ? QUrl(m_currentUri).toLocalFile()
                                             : m_currentUri;
+}
+
+bool WallpaperPage::lockFollow() const
+{
+    return m_slideshow->lockFollow();
+}
+
+void WallpaperPage::setLockFollow(bool enabled)
+{
+    if (!m_slideshow->setLockFollow(enabled)) {
+        syncLockFollowCheck();
+        return;
+    }
+    syncLockFollowCheck();
+}
+
+void WallpaperPage::syncLockFollowCheck()
+{
+    if (!m_lockFollowCheck)
+        return;
+    const bool on = m_slideshow->lockFollow();
+    if (m_lockFollowCheck->isChecked() == on)
+        return;
+    const QSignalBlocker blocker(m_lockFollowCheck);
+    m_lockFollowCheck->setChecked(on);
 }
 
 void WallpaperPage::updateHighlight()
@@ -942,6 +985,9 @@ void WallpaperPage::applyWallpaper(const QString &path)
                         tr("Lock screen wallpaper only supports static images, not dynamic wallpapers."));
             return;
         }
+        // 手动设置锁屏壁纸会关闭「锁屏跟随轮播」：之后轮播不再覆盖这张手动锁屏。
+        if (m_slideshow->lockFollow())
+            setLockFollow(false);
         // 乐观高亮；失败时 PickerWidget 会回读 gxdm 的真实状态
         m_currentLockPath = realPath;
         updateHighlight();

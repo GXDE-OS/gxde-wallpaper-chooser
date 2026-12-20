@@ -1,3 +1,19 @@
+gxde-wallpaper-chooser (0.2.14) UNRELEASED; urgency=medium
+
+  * feat: 新增「锁屏跟随轮播」复选框（仅桌面模式，写入 slideshow.json 的
+    lockFollow，默认关闭）：开启后由 gxde-daemon 1.3.25+ 插件在静态壁纸切换时
+    同步锁屏；视频不跟随（保持上一张）；手动设置锁屏壁纸时自动关闭跟随
+  * fix: SlideshowStore 保存时保留磁盘上的未知字段，并在非显式切换开关时采用
+    插件写回的 lockFollow（避免旧窗口覆盖「手动锁屏关闭跟随」）；reload 也同步
+    复选框状态
+  * feat: 手动设置锁屏（单击/右键/浏览/拖入）前先把 lockFollow 置 false；取消时
+    恢复打开窗口时的 lockFollow 快照
+  * i18n: 补充「锁屏跟随轮播」及其说明中文翻译
+  * docs: README 更新 slideshow.json 的 lockFollow、界面开关、锁屏跟随行为
+    （静态跟随/视频保持/手动锁屏关闭/取消快照/登录界面联动）与版本要求
+
+ -- shenmo <shenmo@spark-app.store>  Sun, 20 Dec 2026 19:30:00 +0800
+
 gxde-wallpaper-chooser (0.2.13) UNRELEASED; urgency=medium
 
   * fix: 修复锁屏壁纸设置后不生效的问题。gxde-lock 2.x 使用会话总线

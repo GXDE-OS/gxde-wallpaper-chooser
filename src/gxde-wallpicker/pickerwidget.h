@@ -73,6 +73,7 @@ private:
     QString m_snapshotUri;
     int m_snapshotMethod = 0;
     QString m_snapshotSlideshow;
+    bool m_snapshotLockFollow = false;
     QString m_snapshotSaver;
     int m_snapshotWait = -1;
     bool m_snapshotLock = false;

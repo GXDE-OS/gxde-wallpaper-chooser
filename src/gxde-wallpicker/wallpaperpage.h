@@ -32,6 +32,7 @@
 #include <QWidget>
 
 class QAction;
+class QCheckBox;
 class QComboBox;
 class QDragEnterEvent;
 class QDragLeaveEvent;
@@ -84,6 +85,10 @@ public:
 
     // 当前生效的视频动态壁纸路径（用于同步视频项高亮；空串=未启用）
     QString currentDynamicWallpaper() const { return m_currentDynamicPath; }
+
+    // 锁屏是否跟随轮播（slideshow.json lockFollow）
+    bool lockFollow() const;
+    void setLockFollow(bool enabled);
 
 signals:
     void wallpaperApplied(const QString &uri);
@@ -155,6 +160,7 @@ private:
     void showDropOverlay(); // 拖拽悬停提示遮罩
     QString firstDroppablePath(const QList<QUrl> &urls) const;
     bool isLockTarget() const { return m_target == WallpaperTarget::LockScreen; }
+    void syncLockFollowCheck();
     QString currentHighlightPath() const;
     void updateHighlight();
 
@@ -194,6 +200,7 @@ private:
     QComboBox *m_methodCombo = nullptr;
     QComboBox *m_intervalCombo = nullptr;
     QComboBox *m_orderCombo = nullptr;
+    QCheckBox *m_lockFollowCheck = nullptr;
     QLabel *m_titleLabel = nullptr;
     QLabel *m_subtitleLabel = nullptr;
     QLabel *m_sourceLabel = nullptr;

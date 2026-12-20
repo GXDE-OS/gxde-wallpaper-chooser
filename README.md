@@ -11,15 +11,15 @@ GXDE 壁纸与屏保选择器——旧 `gxde-wallpaper-chooser-wayland`（`gxde-
 
 | 组件 | 版本 | 职责 |
 |---|---|---|
-| `gxde-wallpaper-chooser` | 0.2.13+ | 本仓库。壁纸/锁屏/屏保 UI；写入 `slideshow.json`、`categories.json`、`folders.json` 与 gsettings 轮播间隔；手动设置壁纸。**不负责轮播调度**。 |
-| `gxde-daemon` | 1.3.24+ | 提供 `wallpaper-slideshow` 插件（manifest：`manifests/wallpaper-slideshow.json`，可执行文件：`/usr/libexec/gxde-daemon/wallpaper-slideshow/gxde-wallpaper-slideshow`），由 `gxde-daemon-manager` 在登录会话监督启动，不占用 D-Bus 名。读取 chooser 配置并调度图片/视频轮播。 |
+| `gxde-wallpaper-chooser` | 0.2.14+ | 本仓库。壁纸/锁屏/屏保 UI；写入 `slideshow.json`、`categories.json`、`folders.json` 与 gsettings 轮播间隔；手动设置壁纸。**不负责轮播调度**。 |
+| `gxde-daemon` | 1.3.25+ | 提供 `wallpaper-slideshow` 插件（manifest：`manifests/wallpaper-slideshow.json`，可执行文件：`/usr/libexec/gxde-daemon/wallpaper-slideshow/gxde-wallpaper-slideshow`），由 `gxde-daemon-manager` 在登录会话监督启动，不占用 D-Bus 名。读取 chooser 配置并调度图片/视频轮播；1.3.25+ 支持锁屏跟随轮播。 |
 | `gxde-desktop-panel` | 6.4.39+ | 桌面面板。提供非持久化 `SetWallpaperTransient` / `SetDynamicWallpaperTransient`（轮播优先调用，只引用原文件、**不拷贝入库**）与持久化 `SetWallpaper` / `SetDynamicWallpaper`（手动设置/旧版回退，会入库）。面板负责实际应用、持久化与桌面刷新。 |
 | `deepin-daemon` | 4.0.22+ | 只保留薄壁纸切换 API：`com.deepin.daemon.Appearance.Set("background", ...)`，以及 GXDE Wayland（flakewm）下 `com.deepin.wm` 调用失败时回退写 `com.deepin.dde.appearance background-uris[0]`；保留 `WallpaperSlideShow` 设置同步。**不再内置轮播调度**（4.0.21 及更早仍带内建调度，需升级到 4.0.22+ 避免与插件重复调度）。 |
 | `gsettings` schema | `com.deepin.dde.appearance` | 保存轮播间隔策略 `wallpaper-slideshow` 与当前背景 `background-uris[0]`；插件监听前者，面板/回退路径更新后者。 |
 
 简言之：**chooser 写配置，gxde-daemon 插件做调度，桌面面板做应用/刷新，deepin-daemon 提供切换 API 与 Wayland 回退。**
 
-打包/依赖建议：`gxde-desktop-panel >= 6.4.39`、`gxde-daemon >= 1.3.24`、
+打包/依赖建议：`gxde-desktop-panel >= 6.4.39`、`gxde-daemon >= 1.3.25`、
 `deepin-daemon >= 4.0.22`；版本不配套时见「已知限制」中的回退行为。
 
 ## 构建
@@ -60,19 +60,21 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
 
 配置目录：`$XDG_CONFIG_HOME/GXDE/gxde-wallpaper-chooser/`（默认 `~/.config/GXDE/gxde-wallpaper-chooser/`）。
 
-### `slideshow.json`：轮播来源与播放顺序
+### `slideshow.json`：轮播来源、播放顺序与锁屏跟随
 
 ```json
 {
   "version": 1,
   "source": "all",
-  "order": "random"
+  "order": "random",
+  "lockFollow": false
 }
 ```
 
 - `source`：`all` / `system` / `custom` / `category:<name>` / `dir:<abs-path>`；默认 `all`。
 - `order`：`random` / `sequential` / `reverse`；默认 `random`。
-- 缺省或非法值回退默认（`all` / `random`）。
+- `lockFollow`：`true` = 锁屏跟随轮播当前静态图；`false` = 保持手动锁屏；默认 `false`。
+- 缺省或非法值回退默认（`all` / `random` / `false`）。
 - UI 映射：顶部「图片位置」来源下拉的「全部壁纸」data 为 `""`，写入配置时映射为 `"all"`；
   其它 `system`/`custom`/`category:<name>`/`dir:<path>` 原样保存。
 - 来源即轮播来源：所有改变当前来源的操作（来源下拉切换、分类菜单「查看该分类」、
@@ -82,6 +84,9 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
   （分类被删、文件夹不在 `folders.json` 中），自动回退「全部壁纸」并把 `source` 写回
   `"all"`；合法但已不存在的来源与非法值都不会阻塞启动。
 - 播放顺序在底部「播放顺序(O)」选择，切换即写回；读取时非法值回退 `random`。
+- 锁屏跟随在底部「锁屏跟随轮播」复选框切换，即时写回 `lockFollow`；插件关闭跟随时
+  也会写回 `false`，chooser 在之后修改来源/顺序时会采用磁盘上的 `lockFollow`，不用
+  旧窗口内存值覆盖插件决定。
 
 ### `categories.json` / `folders.json`：播放列表的路径来源
 
@@ -194,7 +199,8 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
   （含 `StartupWMClass`，Dock 能正确匹配运行中的窗口；`NoDisplay=true`
   使其不出现在启动器中）；窗口内嵌同名 PNG 资源，从构建目录直接运行也能显示图标。
 - **轮播来源与播放顺序**：顶部「图片位置(L)」来源下拉同时作为轮播来源，底部
-  「播放顺序(O)」选择随机/顺序/倒序（仅桌面模式显示）。两者即时写入
+  「播放顺序(O)」选择随机/顺序/倒序，以及「锁屏跟随轮播」复选框（仅桌面模式显示）。
+  三者即时写入
   `slideshow.json`，启动时恢复；来源/顺序下拉带 tooltip 说明「开启轮播后按当前
   「图片位置」来源与「播放顺序」自动切换桌面壁纸（图片与视频混合）」。若保存的来源
   已不存在则回退「全部壁纸」并写回 `all`。
@@ -271,6 +277,21 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
     `background-uris` 事件，不会重排计时/自动加入；轮播切换/插件自应用后的抑制窗口
     （约 2 秒）内发生的手动设置可能被忽略；重选之前播放过的图片若落在该窗口内可能暂不
     识别，窗口结束后可被识别。
+- **锁屏跟随轮播（`lockFollow`，默认关）**：
+  - 开启后，轮播每次切到**静态图**（以及手动设置桌面静态图、启用时同步当前静态图、
+    全部失效回退中的静态图）时，插件会把锁屏壁纸同步为同一张图（调用 gxde-lock 的
+    `top.gxde.Lock.SetLockWallpaperOverride`；该服务会转发 gxdm，因此**登录界面壁纸
+    也会一起变化**）。
+  - **视频壁纸不跟随**：切到视频时锁屏保持上一张静态图，切回静态图后再同步。
+  - **手动设置锁屏壁纸会关闭跟随**：在锁屏页单击/右键、锁屏页浏览/拖入时，chooser
+    先把 `lockFollow` 置为 `false` 再设置锁屏；通过控制中心/文件管理器/gxde-lock 等
+    外部方式手动换图或清除锁屏时，插件检测到 override 文件内容与上次同步不一致也会
+    自动关闭跟随并保留手动锁屏。
+  - 关闭跟随：停止同步，锁屏保持当前图不动；重新开启会用当前静态桌面图覆盖锁屏。
+    切到视频后若手动换了锁屏，同样按手动锁屏处理。
+  - 跟随记录由插件保存在 `lock-follow-state.json`（不写入 `slideshow-state.json`），
+    切换 `lockFollow` 不会重置轮播进度或定时器；旧 gxdm-only 回退路径无法检测手动
+    锁屏变更。
 - **桌面壁纸 / 锁屏壁纸分离**：顶部「壁纸」页签只改桌面（静态图走
   Appearance/gsettings，视频走桌面面板）；「锁屏」页签通过 gxde-lock 的
   `top.gxde.Lock.SetLockWallpaperOverride(path)` 单独设置锁屏壁纸，用
@@ -381,7 +402,7 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
 - **取消 / 保存**：分类、文件夹来源、轮播来源与播放顺序（`categories.json`、
   `folders.json`、`slideshow.json`）均为即时持久化，**不在取消回滚范围内**；
   「取消」恢复打开窗口时的快照——桌面/锁屏壁纸、显示方式、轮播间隔策略（gsettings）、
-  屏保、动态壁纸状态；「保存修改」即关闭窗口。
+  屏保、动态壁纸状态与「锁屏跟随轮播」开关（`lockFollow`）；「保存修改」即关闭窗口。
 - **视频动态壁纸（手动）**：壁纸目录扫描同时收录视频（mp4/mkv/webm/avi 等，按内容
   MIME 判断），缩略图为 `QMediaPlayer` 抓取的首帧（8 秒超时/失败给播放三角占位图），
   卡片带播放角标。单击即经桌面面板 `com.deepin.dde.desktop.SetDynamicWallpaper` 生效
@@ -426,9 +447,13 @@ lrelease translations/gxde-wallpaper-chooser_zh_CN.ts \
   - `deepin-daemon` 4.0.21 及更早仍带内建轮播调度；与本插件同时存在可能重复切换，
     需使用 4.0.22+。`gxde-daemon` < 1.3.24 没有 `wallpaper-slideshow` 插件，
     chooser 写入的 `slideshow.json` 不会触发自动轮播。
+  - `gxde-daemon` < 1.3.25 不认识 `lockFollow`，开启开关不会让锁屏跟随；请配套
+    1.3.25+。`gxde-lock` 不可用而回退 `top.gxde.DisplayManager` 时，无法检测外部
+    手动锁屏变更。
 - **纯色壁纸不参与轮播**：纯色预设/自定义颜色是 `solidcolor:` 虚拟条目，不对应轮播池
   文件；如需轮播纯色，可先生成/放入图片文件并加入文件夹或分类来源。
-- **屏保不参与壁纸轮播**：轮播只切换桌面壁纸；锁屏/屏保仍各自设置。
+- **屏保不参与壁纸轮播**：轮播只切换桌面壁纸；屏保不参与；锁屏仅在开启「锁屏跟随
+  轮播」时跟随静态壁纸（视频不跟随）。
 - **不提供逐张勾选参与轮播**：用「分类」或「文件夹」来源即可精确限定轮播池；
   多选仅用于批量归类/删除，不改变轮播池。
 - **`login` 运行期切换**：运行中把间隔策略改为 `login` 不会立即换图，将在下次登录
