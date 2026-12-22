@@ -8,7 +8,7 @@
  *     "version": 1,
  *     "source": "all",          // all | system | custom | category:<name> | dir:<abs-path>
  *     "order": "random",        // random | sequential | reverse
- *     "lockFollow": false       // true = 锁屏跟随轮播（静态图），false = 保持手动锁屏
+ *     "lockFollow": false       // true = 锁屏跟随桌面背景（图片/视频），false = 保持手动锁屏
  *   }
  *
  * 默认 source=all、order=random、lockFollow=false；读取到非法值/缺失字段时回退默认。
@@ -35,7 +35,7 @@ public:
     // 设置来源/播放顺序；非法值返回 false 且不改动当前配置
     bool setSource(const QString &source);
     bool setOrder(const QString &order);
-    // 设置锁屏是否跟随轮播；立即持久化
+    // 设置锁屏是否跟随桌面背景；立即持久化
     bool setLockFollow(bool enabled);
 
     // 重新从磁盘读取 slideshow.json

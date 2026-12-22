@@ -3,13 +3,16 @@
  *
  * 桌面壁纸走 com.deepin.daemon.Appearance / gsettings；锁屏壁纸必须单独设置：
  *   - gxde-lock 2.x 在会话总线提供 top.gxde.Lock：
- *       * SetLockWallpaperOverride(path) 会把图片保存到
- *         ~/.local/share/gxde-lock/lock-wallpaper-override，并转发给 gxdm
- *         让登录界面也使用同一张图；LockWallpaperOverride() 返回该副本路径；
- *       * ClearLockWallpaperOverride() 删除该副本并通知 gxdm 恢复默认。
+ *       * SetLockWallpaperOverride(path) 接受图片和视频：图片保存到
+ *         ~/.local/share/gxde-lock/lock-wallpaper-override 静态副本并转发给
+ *         gxdm，让登录界面也使用同一张图；视频只记录当前会话锁屏媒体并由
+ *         锁屏按原路径引用，不写入图片 override（gxdm 不改、也不播放视频）；
+ *         LockWallpaperOverride() 返回当前会话锁屏媒体路径；
+ *       * ClearLockWallpaperOverride() 删除会话媒体/副本并通知 gxdm 恢复默认。
  *   - 旧系统只有 gxdm 的 top.gxde.DisplayManager（只写登录界面覆盖文件，
- *     旧锁屏可能读取它）。因此优先 top.gxde.Lock，仅在服务不可用或 D-Bus
- *     调用失败时回退 top.gxde.DisplayManager。
+ *     旧锁屏可能读取它；仅支持静态图片）。因此优先 top.gxde.Lock，仅在服务
+ *     不可用或 D-Bus 调用失败时回退 top.gxde.DisplayManager；视频不会回退到
+ *     gxdm，避免把视频当作图片写入静态 override。
  *
  * 另用 ~/.config/GXDE/gxde-wallpaper-chooser/lock-wallpaper-source.json 记录
  * 原始文件路径，供重新打开窗口时把 gxde-lock/gxdm 的 override 副本路径映射
@@ -49,7 +52,7 @@ signals:
 private:
     void fetchCurrentFrom(int startIndex);
     void applyLockWallpaperFrom(int startIndex, const QString &requestedPath,
-                                const QString &persistedPath);
+                                const QString &persistedPath, bool isVideo);
     void clearLockWallpaperFrom(int startIndex);
 
     QString m_lastKnown;

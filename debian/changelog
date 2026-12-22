@@ -1,3 +1,16 @@
+gxde-wallpaper-chooser (0.2.15) UNRELEASED; urgency=medium
+
+  * feat: 锁屏壁纸支持本地视频，删除锁屏目标对视频的过滤、拒绝和静态图限制；
+    视频经 gxde-lock 的 top.gxde.Lock 按原路径应用，沿用缩略图和播放角标，
+    不回退到只支持图片的 gxdm
+  * feat: 锁屏目标也显示“图片位置/显示方式”设置，与桌面共用同一份
+    wallpaperDisplayMethod / picture-options 配置，并隐藏仅属于桌面的轮播选项
+  * fix: 锁屏目标高亮只跟随锁屏媒体，避免被桌面动态壁纸状态覆盖
+  * i18n/docs: 将「锁屏跟随轮播」文案调整为「锁屏跟随桌面背景」，并更新锁屏
+    提示、显示方式共享说明、中文翻译与 README
+
+ -- shenmo <shenmo@spark-app.store>  Tue, 22 Dec 2026 20:22:08 +0800
+
 gxde-wallpaper-chooser (0.2.14) UNRELEASED; urgency=medium
 
   * feat: 新增「锁屏跟随轮播」复选框（仅桌面模式，写入 slideshow.json 的

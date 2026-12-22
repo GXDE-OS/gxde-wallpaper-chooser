@@ -389,7 +389,8 @@ void WallpaperPage::buildChrome()
     m_selectionBar->setVisible(false);
     m_rootLayout->addWidget(m_selectionBar);
 
-    // 底部：图片位置(P) 显示方式 + 更改图片时间间隔(N) 轮播（仅桌面壁纸）
+    // 底部：图片位置(P) 显示方式（桌面/锁屏共用）+
+    // 更改图片时间间隔(N)/播放顺序/锁屏跟随（仅桌面壁纸）
     m_optionsBar = new QWidget(this);
     auto *optionsRow = new QHBoxLayout(m_optionsBar);
     optionsRow->setContentsMargins(0, 0, 0, 0);
@@ -400,7 +401,13 @@ void WallpaperPage::buildChrome()
     for (const auto &m : kMethods)
         m_methodCombo->addItem(tr(m.label));
     m_methodCombo->setCurrentIndex(int(m_displaySettings->method()));
-    m_methodCombo->setToolTip(tr("Desktop background fill mode"));
+    m_methodCombo->setToolTip(
+        tr("Wallpaper fill mode (shared by desktop and lock screen)"));
+
+    m_slideshowOptions = new QWidget(m_optionsBar);
+    auto *slideshowRow = new QHBoxLayout(m_slideshowOptions);
+    slideshowRow->setContentsMargins(0, 0, 0, 0);
+    slideshowRow->setSpacing(8);
 
     auto *intervalLabel = new QLabel(tr("Change Picture Interval (N):"), this);
     m_intervalCombo = new QComboBox(this);
@@ -427,27 +434,29 @@ void WallpaperPage::buildChrome()
         tr("Sequential plays in ascending path order, Reverse in descending order; "
            "Random picks without repeats within a round"));
 
-    m_lockFollowCheck = new QCheckBox(tr("Lock screen follows slideshow"), this);
+    m_lockFollowCheck = new QCheckBox(
+        tr("Lock screen follows desktop background"), this);
     m_lockFollowCheck->setObjectName(QStringLiteral("lockFollowCheck"));
     m_lockFollowCheck->setChecked(m_slideshow->lockFollow());
     m_lockFollowCheck->setToolTip(
-        tr("When enabled, the lock screen follows the current static slideshow "
-           "wallpaper. Video wallpapers do not change the lock screen (the "
-           "previous image stays). Setting a lock screen wallpaper manually "
-           "turns this off."));
+        tr("When enabled, the lock screen follows the current desktop "
+           "background, including manually selected or slideshow images and "
+           "videos. Setting a lock screen wallpaper manually turns this off."));
 
     optionsRow->addWidget(methodLabel);
     optionsRow->addWidget(m_methodCombo);
     optionsRow->addSpacing(16);
-    optionsRow->addWidget(intervalLabel);
-    optionsRow->addWidget(m_intervalCombo);
-    optionsRow->addSpacing(16);
-    optionsRow->addWidget(orderLabel);
-    optionsRow->addWidget(m_orderCombo);
-    optionsRow->addSpacing(16);
-    optionsRow->addWidget(m_lockFollowCheck);
+    optionsRow->addWidget(m_slideshowOptions);
     optionsRow->addStretch();
     m_rootLayout->addWidget(m_optionsBar);
+
+    slideshowRow->addWidget(intervalLabel);
+    slideshowRow->addWidget(m_intervalCombo);
+    slideshowRow->addSpacing(16);
+    slideshowRow->addWidget(orderLabel);
+    slideshowRow->addWidget(m_orderCombo);
+    slideshowRow->addSpacing(16);
+    slideshowRow->addWidget(m_lockFollowCheck);
 
     // 交互
     connect(m_methodCombo, &QComboBox::activated, this, [this](int index) {
@@ -529,11 +538,10 @@ void WallpaperPage::updateTargetUi()
     const bool lock = isLockTarget();
     m_titleLabel->setText(lock ? tr("Select Lock Screen Background") : tr("Select Desktop Background"));
     updateSubtitleText();
-    // 显示方式 / 轮播只作用于桌面壁纸
-    m_optionsBar->setVisible(!lock);
+    // 显示方式桌面/锁屏共用；轮播间隔、播放顺序与锁屏跟随仅桌面壁纸
+    m_slideshowOptions->setVisible(!lock);
     if (m_browseFileAction) {
-        m_browseFileAction->setText(lock ? tr("Select Image (P)...")
-                                         : tr("Select Image or Dynamic Wallpaper (P)..."));
+        m_browseFileAction->setText(tr("Select Image or Dynamic Wallpaper (P)..."));
     }
 }
 
@@ -546,7 +554,7 @@ void WallpaperPage::updateSubtitleText()
             tr("Select custom wallpapers, then add them to categories or delete them."));
     } else if (isLockTarget()) {
         m_subtitleLabel->setText(
-            tr("Click an image to set it as your lock screen background."));
+            tr("Click an image or dynamic wallpaper to set it as your lock screen background."));
     } else {
         m_subtitleLabel->setText(
             tr("Click an image to set it as your desktop background."));
@@ -602,12 +610,16 @@ void WallpaperPage::setCurrentLockWallpaper(const QString &path)
 
 QString WallpaperPage::currentHighlightPath() const
 {
+    if (isLockTarget()) {
+        // 锁屏目标只按锁屏媒体高亮：桌面动态壁纸/纯色状态不能覆盖锁屏高亮
+        if (!m_currentSolidPath.isEmpty())
+            return m_currentSolidPath;
+        return m_currentLockPath;
+    }
     if (!m_currentDynamicPath.isEmpty())
         return m_currentDynamicPath;
     if (!m_currentSolidPath.isEmpty())
         return m_currentSolidPath;
-    if (isLockTarget())
-        return m_currentLockPath;
     return QUrl(m_currentUri).isLocalFile() ? QUrl(m_currentUri).toLocalFile()
                                             : m_currentUri;
 }
@@ -768,10 +780,6 @@ void WallpaperPage::rebuildGroups()
         if (!entries.isEmpty())
             groups.append({title, entries});
     };
-    const auto targetAccepts = [this](const WallpaperEntry &entry) {
-        return !(isLockTarget() && entry.isVideo);
-    };
-
     const bool categoryFilter =
         m_sourceFilter.startsWith(QLatin1String("category:"));
     static const QString categoryPrefix = QStringLiteral("category:");
@@ -781,8 +789,7 @@ void WallpaperPage::rebuildGroups()
     if (categoryFilter) {
         QList<WallpaperEntry> entries;
         for (const auto &entry : m_entries) {
-            if (targetAccepts(entry)
-                    && m_categories->inCategory(categoryName, entry.path))
+            if (m_categories->inCategory(categoryName, entry.path))
                 entries << entry;
         }
         appendGroup(categoryName, entries);
@@ -793,8 +800,7 @@ void WallpaperPage::rebuildGroups()
             for (const QString &name : m_categories->names()) {
                 QList<WallpaperEntry> entries;
                 for (const auto &entry : m_entries) {
-                    if (targetAccepts(entry)
-                            && m_categories->inCategory(name, entry.path))
+                    if (m_categories->inCategory(name, entry.path))
                         entries << entry;
                 }
                 appendGroup(tr("Category: %1").arg(name), entries);
@@ -804,8 +810,6 @@ void WallpaperPage::rebuildGroups()
         // 按首次出现顺序聚类（daemon 返回顺序：自定义壁纸在前）
         QList<QPair<QString, QList<WallpaperEntry>>> normalGroups;
         for (const auto &entry : m_entries) {
-            if (!targetAccepts(entry))
-                continue;
             if (!m_sourceFilter.isEmpty() && entry.sourceKey != m_sourceFilter)
                 continue;
 
@@ -980,12 +984,8 @@ void WallpaperPage::applyWallpaper(const QString &path)
     }
 
     if (isLockTarget()) {
-        if (isVideoFile(realPath)) {
-            showWarning(this, tr("Cannot set lock screen wallpaper"),
-                        tr("Lock screen wallpaper only supports static images, not dynamic wallpapers."));
-            return;
-        }
-        // 手动设置锁屏壁纸会关闭「锁屏跟随轮播」：之后轮播不再覆盖这张手动锁屏。
+        // 手动设置锁屏壁纸会关闭「锁屏跟随桌面背景」：之后桌面变化不再覆盖这张手动锁屏。
+        // 图片由 gxde-lock 保存静态副本供 gxdm，视频由锁屏按原路径引用。
         if (m_slideshow->lockFollow())
             setLockFollow(false);
         // 乐观高亮；失败时 PickerWidget 会回读 gxdm 的真实状态
@@ -1126,19 +1126,14 @@ void WallpaperPage::browseWallpaperFile()
         QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
 
     QStringList nameFilters;
-    if (isLockTarget()) {
-        nameFilters << tr("Images (%1)").arg(images.join(QLatin1Char(' ')))
-                    << tr("All Files (*)");
-    } else {
-        nameFilters << tr("Images and Dynamic Wallpapers (%1)")
-                           .arg((images + videos).join(QLatin1Char(' ')))
-                    << tr("Images (%1)").arg(images.join(QLatin1Char(' ')))
-                    << tr("Dynamic Wallpapers (%1)").arg(videos.join(QLatin1Char(' ')))
-                    << tr("All Files (*)");
-    }
+    nameFilters << tr("Images and Dynamic Wallpapers (%1)")
+                       .arg((images + videos).join(QLatin1Char(' ')))
+                << tr("Images (%1)").arg(images.join(QLatin1Char(' ')))
+                << tr("Dynamic Wallpapers (%1)").arg(videos.join(QLatin1Char(' ')))
+                << tr("All Files (*)");
 
     Dtk::Widget::DFileDialog dialog(
-        this, isLockTarget() ? tr("Select Lock Screen Image") : tr("Select Image or Dynamic Wallpaper"),
+        this, tr("Select Image or Dynamic Wallpaper"),
         pictures.isEmpty() ? QDir::homePath() : pictures);
     dialog.setFileMode(QFileDialog::ExistingFile);
     dialog.setAcceptMode(QFileDialog::AcceptOpen);
@@ -1289,11 +1284,6 @@ void WallpaperPage::applyExternalWallpaper(const QString &pathOrUrl)
                     tr("The file %1 is not a valid image or dynamic wallpaper.").arg(path));
         return;
     }
-    if (isLockTarget() && isVideoFile(path)) {
-        showWarning(this, tr("Cannot set lock screen wallpaper"),
-                    tr("Lock screen wallpaper only supports static images, not dynamic wallpapers."));
-        return;
-    }
 
     // 手动浏览/拖入：在 persistWallpaperToLibrary() 之前记录原始外部路径（锁屏不写）；
     // 即使随后拷入库并实际应用库内路径，标记仍保持外部原文件路径。
@@ -1354,7 +1344,7 @@ QString WallpaperPage::firstDroppablePath(const QList<QUrl> &urls) const
         const QString path = url.toLocalFile();
         if (QFileInfo(path).isDir())
             return path;
-        if (isLockTarget() ? isImageFile(path) : isSupportedWallpaperFile(path))
+        if (isSupportedWallpaperFile(path))
             return path;
     }
     return QString();

@@ -317,7 +317,7 @@ void PickerWidget::restoreSnapshot()
     // 轮播策略
     if (m_appearance->slideshowPolicy() != m_snapshotSlideshow)
         m_appearance->setSlideshowPolicy(m_snapshotSlideshow);
-    // 锁屏跟随轮播开关（取消时恢复打开时的状态）
+    // 锁屏跟随桌面背景开关（取消时恢复打开时的状态）
     if (m_wallpaperPage->lockFollow() != m_snapshotLockFollow)
         m_wallpaperPage->setLockFollow(m_snapshotLockFollow);
     // 屏保

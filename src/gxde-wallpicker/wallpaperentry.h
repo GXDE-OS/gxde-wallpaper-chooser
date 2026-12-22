@@ -26,7 +26,7 @@ struct WallpaperEntry {
     QString uri;       // file:///… 形式，Set("background") 直接使用
     QString path;      // 本地路径
     bool deletable = false; // daemon List 的 Deletable 标记
-    bool isVideo = false;   // 视频动态壁纸（走桌面面板 DBus 应用）
+    bool isVideo = false;   // 视频壁纸（桌面走面板 DBus，锁屏走 gxde-lock）
     QString sourceKey; // all/system/custom/dir:<path>
     QString group;     // 分组显示名
 };

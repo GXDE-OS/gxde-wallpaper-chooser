@@ -218,17 +218,20 @@ void LockWallpaperClient::fetchCurrentFrom(int startIndex)
 void LockWallpaperClient::applyLockWallpaper(const QString &path)
 {
     const QString localPath = GxdeWallpaper::localPathOf(path);
-    if (localPath.isEmpty() || !GxdeWallpaper::isImageFile(localPath)) {
-        emit applyFailed(path, tr("Lock screen wallpaper only supports static images"));
+    if (localPath.isEmpty()
+            || !GxdeWallpaper::isSupportedWallpaperFile(localPath)) {
+        emit applyFailed(path, tr("Lock screen wallpaper must be an image or a video"));
         return;
     }
+    const bool isVideo = GxdeWallpaper::isVideoFile(localPath);
 
     if (!available()) {
         emit applyFailed(path, tr("Lock screen wallpaper service unavailable (top.gxde.Lock / top.gxde.DisplayManager)"));
         return;
     }
 
-    // 使用 canonical 路径：锁屏壁纸不复制文件，卡片高亮仍能匹配原条目
+    // 使用 canonical 路径：chooser 不复制文件；图片由 gxde-lock 保存静态副本
+    // 供 gxdm，视频由锁屏按原路径引用，卡片高亮仍能匹配原条目。
     const QFileInfo info(localPath);
     const QString persisted = info.canonicalFilePath().isEmpty()
         ? info.absoluteFilePath() : info.canonicalFilePath();
@@ -237,16 +240,25 @@ void LockWallpaperClient::applyLockWallpaper(const QString &path)
         return;
     }
 
-    applyLockWallpaperFrom(0, path, persisted);
+    applyLockWallpaperFrom(0, path, persisted, isVideo);
 }
 
 void LockWallpaperClient::applyLockWallpaperFrom(int startIndex,
                                                  const QString &requestedPath,
-                                                 const QString &persistedPath)
+                                                 const QString &persistedPath,
+                                                 bool isVideo)
 {
-    const int index = nextRegisteredEndpoint(startIndex);
+    int index = nextRegisteredEndpoint(startIndex);
+    // gxdm（top.gxde.DisplayManager）只处理静态图片，且不能把视频写入图片
+    // override；视频只能由 gxde-lock 的 top.gxde.Lock 设置。
+    if (isVideo && index > 0)
+        index = -1;
     if (index < 0) {
-        emit applyFailed(requestedPath, tr("Lock screen wallpaper service unavailable (top.gxde.Lock / top.gxde.DisplayManager)"));
+        if (isVideo) {
+            emit applyFailed(requestedPath, tr("Lock screen video wallpapers are only supported by gxde-lock (top.gxde.Lock)"));
+        } else {
+            emit applyFailed(requestedPath, tr("Lock screen wallpaper service unavailable (top.gxde.Lock / top.gxde.DisplayManager)"));
+        }
         return;
     }
 
@@ -259,13 +271,13 @@ void LockWallpaperClient::applyLockWallpaperFrom(int startIndex,
     auto *watcher = new QDBusPendingCallWatcher(
         QDBusConnection::sessionBus().asyncCall(msg, kTimeoutMs), this);
     connect(watcher, &QDBusPendingCallWatcher::finished, this,
-            [this, index, requestedPath, persistedPath](QDBusPendingCallWatcher *w) {
+            [this, index, requestedPath, persistedPath, isVideo](QDBusPendingCallWatcher *w) {
                 w->deleteLater();
 
                 if (w->error().isValid()) {
-                    if (nextRegisteredEndpoint(index + 1) >= 0) {
+                    if (!isVideo && nextRegisteredEndpoint(index + 1) >= 0) {
                         applyLockWallpaperFrom(index + 1, requestedPath,
-                                               persistedPath);
+                                               persistedPath, isVideo);
                         return;
                     }
                     qWarning() << "set lock wallpaper failed:"
@@ -276,9 +288,9 @@ void LockWallpaperClient::applyLockWallpaperFrom(int startIndex,
 
                 const QDBusReply<bool> reply(w->reply());
                 if (!reply.isValid()) {
-                    if (nextRegisteredEndpoint(index + 1) >= 0) {
+                    if (!isVideo && nextRegisteredEndpoint(index + 1) >= 0) {
                         applyLockWallpaperFrom(index + 1, requestedPath,
-                                               persistedPath);
+                                               persistedPath, isVideo);
                         return;
                     }
                     emit applyFailed(requestedPath,

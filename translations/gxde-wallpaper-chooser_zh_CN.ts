@@ -40,32 +40,37 @@
 <context>
     <name>GxdeWallpaper::LockWallpaperClient</name>
     <message>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="222"/>
-        <source>Lock screen wallpaper only supports static images</source>
-        <translation>锁屏壁纸仅支持静态图片</translation>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="223"/>
+        <source>Lock screen wallpaper must be an image or a video</source>
+        <translation>锁屏壁纸必须是图片或视频</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="227"/>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="249"/>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="303"/>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="313"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="229"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="260"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="315"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="325"/>
         <source>Lock screen wallpaper service unavailable (top.gxde.Lock / top.gxde.DisplayManager)</source>
         <translation>锁屏壁纸服务不可用（top.gxde.Lock / top.gxde.DisplayManager）</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="236"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="239"/>
         <source>Failed to save lock screen wallpaper</source>
         <translation>无法保存锁屏壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="285"/>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="344"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="258"/>
+        <source>Lock screen video wallpapers are only supported by gxde-lock (top.gxde.Lock)</source>
+        <translation>锁屏视频壁纸仅支持通过 gxde-lock（top.gxde.Lock）设置</translation>
+    </message>
+    <message>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="297"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="356"/>
         <source>Lock screen wallpaper service returned invalid result</source>
         <translation>锁屏壁纸服务返回无效结果</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="290"/>
-        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="349"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="302"/>
+        <location filename="../src/gxde-wallpicker/lockwallpaperclient.cpp" line="361"/>
         <source>Lock screen wallpaper service refused the setting</source>
         <translation>锁屏壁纸服务拒绝设置</translation>
     </message>
@@ -209,13 +214,13 @@
     <name>GxdeWallpaper::WallpaperPage</name>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="323"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="530"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="539"/>
         <source>Select Desktop Background</source>
         <translation>选择桌面背景</translation>
     </message>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="329"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="552"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="560"/>
         <source>Click an image to set it as your desktop background.</source>
         <translation>单击某个图片使其成为您的桌面背景。</translation>
     </message>
@@ -240,76 +245,61 @@
         <translation>新建、重命名或删除自定义分类；右键壁纸可加入分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="398"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="399"/>
         <source>Picture Location (P):</source>
         <translation>图片位置(P):</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="403"/>
-        <source>Desktop background fill mode</source>
-        <translation>桌面背景的填充方式</translation>
-    </message>
-    <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="405"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="412"/>
         <source>Change Picture Interval (N):</source>
         <translation>更改图片时间间隔(N):</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="496"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="505"/>
         <source>Select Folder (F)...</source>
         <translation>选择文件夹(F)...</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="498"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="536"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="507"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="544"/>
         <source>Select Image or Dynamic Wallpaper (P)...</source>
         <translation>选择图片或动态壁纸(P)...</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="510"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="519"/>
         <source>Release to set as wallpaper</source>
         <translation>松开以设置为壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="530"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="539"/>
         <source>Select Lock Screen Background</source>
         <translation>选择锁屏背景</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="549"/>
-        <source>Click an image to set it as your lock screen background.</source>
-        <translation>单击某个图片使其成为您的锁屏背景。</translation>
-    </message>
-    <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="535"/>
-        <source>Select Image (P)...</source>
-        <translation>选择图片(P)...</translation>
-    </message>
-    <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="654"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="666"/>
         <source>All Wallpapers</source>
         <translation>全部壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="655"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="667"/>
         <source>System Wallpapers</source>
         <translation>系统壁纸</translation>
     </message>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="213"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="656"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="668"/>
         <source>Custom Wallpapers</source>
         <translation>自定义壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="663"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="800"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="675"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="806"/>
         <source>Category: %1</source>
         <translation>分类：%1</translation>
     </message>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="216"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="828"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="832"/>
         <source>Solid Color Wallpapers</source>
         <translation>纯色壁纸</translation>
     </message>
@@ -410,78 +400,71 @@
     </message>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="339"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="417"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="424"/>
         <source>When slideshow is enabled, desktop wallpapers switch automatically by the current Picture Location source and Play Order (images and videos mixed)</source>
         <translation>开启轮播后，按当前「图片位置」来源与「播放顺序」自动切换桌面壁纸（图片与视频混合）</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="420"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="427"/>
         <source>Play Order (O):</source>
         <translation>播放顺序(O):</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="427"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="434"/>
         <source>Sequential plays in ascending path order, Reverse in descending order; Random picks without repeats within a round</source>
         <translation>顺序按路径升序播放，倒序按路径降序播放；随机在每一轮内不重复</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="430"/>
-        <source>Lock screen follows slideshow</source>
-        <translation>锁屏跟随轮播</translation>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="437"/>
+        <source>Lock screen follows desktop background</source>
+        <translation>锁屏跟随桌面背景</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="434"/>
-        <source>When enabled, the lock screen follows the current static slideshow wallpaper. Video wallpapers do not change the lock screen (the previous image stays). Setting a lock screen wallpaper manually turns this off.</source>
-        <translation>开启后，锁屏会跟随轮播当前显示的静态壁纸；视频壁纸不会改变锁屏（保持上一张图）。手动设置锁屏壁纸会关闭此开关。</translation>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="441"/>
+        <source>When enabled, the lock screen follows the current desktop background, including manually selected or slideshow images and videos. Setting a lock screen wallpaper manually turns this off.</source>
+        <translation>开启后，锁屏会跟随当前桌面背景，包括手动设置或轮播中的图片和视频。手动设置锁屏壁纸会关闭此开关。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="501"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="510"/>
         <source>Remove Current Folder Source</source>
         <translation>移除当前文件夹来源</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="503"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="512"/>
         <source>Remove the current folder source without deleting wallpaper files; only available when the current picture location is an added folder</source>
         <translation>移除当前文件夹来源，不会删除壁纸文件；仅当前「图片位置」为已添加的文件夹时可用</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="865"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="557"/>
+        <source>Click an image or dynamic wallpaper to set it as your lock screen background.</source>
+        <translation>单击某个图片或动态壁纸使其成为您的锁屏背景。</translation>
+    </message>
+    <message>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="869"/>
         <source>Custom Color…</source>
         <translation>自定义颜色…</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="870"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="874"/>
         <source>Solid Color: %1</source>
         <translation>纯色：%1</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="879"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="883"/>
         <source>%1
 Right-click to add to a category</source>
         <translation>%1
 右键可加入分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="972"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="976"/>
         <source>Cannot set solid color wallpaper</source>
         <translation>无法设置纯色壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="973"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="977"/>
         <source>Failed to generate solid color wallpaper.</source>
         <translation>生成纯色壁纸失败。</translation>
-    </message>
-    <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="984"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1293"/>
-        <source>Cannot set lock screen wallpaper</source>
-        <translation>无法设置锁屏壁纸</translation>
-    </message>
-    <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="985"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1294"/>
-        <source>Lock screen wallpaper only supports static images, not dynamic wallpapers.</source>
-        <translation>锁屏壁纸仅支持静态图片，不支持动态壁纸。</translation>
     </message>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1082"/>
@@ -499,254 +482,252 @@ Right-click to add to a category</source>
         <translation>选择图片位置</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1130"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1135"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1131"/>
         <source>Images (%1)</source>
         <translation>图片 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1131"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1137"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1133"/>
         <source>All Files (*)</source>
         <translation>所有文件 (*)</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1133"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1129"/>
         <source>Images and Dynamic Wallpapers (%1)</source>
         <translation>图片与动态壁纸 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1136"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="405"/>
+        <source>Wallpaper fill mode (shared by desktop and lock screen)</source>
+        <translation>壁纸的填充方式（桌面与锁屏共用）</translation>
+    </message>
+    <message>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1132"/>
         <source>Dynamic Wallpapers (%1)</source>
         <translation>动态壁纸 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1141"/>
-        <source>Select Lock Screen Image</source>
-        <translation>选择锁屏图片</translation>
-    </message>
-    <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1141"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1136"/>
         <source>Select Image or Dynamic Wallpaper</source>
         <translation>选择图片或动态壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1165"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1177"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1160"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1172"/>
         <source>Cannot add folder source</source>
         <translation>无法添加文件夹来源</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1166"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1161"/>
         <source>The folder %1 belongs to the system wallpaper directories or the custom wallpaper library, or contains them; it cannot be added as a folder source. Choose another folder.</source>
         <translation>文件夹“%1”属于系统壁纸目录或自定义壁纸库（或其上级/下级目录），不能添加为文件夹来源，请选择其它文件夹。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1178"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1173"/>
         <source>Failed to save folder source %1.</source>
         <translation>保存文件夹来源“%1”失败。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1239"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1234"/>
         <source>Remove Folder Source</source>
         <translation>移除文件夹来源</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1240"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1235"/>
         <source>Remove folder %1 from picture locations? Wallpaper files will not be removed.</source>
         <translation>将文件夹“%1”从图片来源中移除？壁纸文件不会被删除。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1242"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1237"/>
         <source>Remove</source>
         <translation>移除</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1246"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1241"/>
         <source>Cannot remove folder source</source>
         <translation>无法移除文件夹来源</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1247"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1242"/>
         <source>Failed to remove folder source %1.</source>
         <translation>移除文件夹来源“%1”失败。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1288"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1283"/>
         <source>Cannot set wallpaper</source>
         <translation>无法设置壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1289"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1284"/>
         <source>The file %1 is not a valid image or dynamic wallpaper.</source>
         <translation>“%1”不是可用的图片或动态壁纸文件。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1413"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1403"/>
         <source>Category Name:</source>
         <translation>分类名称：</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1417"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1407"/>
         <source>Category already exists</source>
         <translation>分类已存在</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1418"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1408"/>
         <source>A category named %1 already exists.</source>
         <translation>名为“%1”的分类已存在。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1426"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1444"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1773"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1416"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1434"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1763"/>
         <source>New Category</source>
         <translation>新建分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1430"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1449"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1777"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1420"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1439"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1767"/>
         <source>Cannot create category</source>
         <translation>无法创建分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1431"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1450"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1778"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1421"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1440"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1768"/>
         <source>Failed to create category %1.</source>
         <translation>分类“%1”创建失败。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1438"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1428"/>
         <source>Created category %1; right-click any wallpaper to add it.</source>
         <translation>已创建分类“%1”，右键任意壁纸即可加入。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1458"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1448"/>
         <source>Rename Category</source>
         <translation>重命名分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1462"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1452"/>
         <source>Cannot rename category</source>
         <translation>无法重命名分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1463"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1453"/>
         <source>Failed to rename category %1.</source>
         <translation>分类“%1”重命名失败。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1475"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1522"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1465"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1512"/>
         <source>Delete Category</source>
         <translation>删除分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1476"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1466"/>
         <source>Delete category %1? Wallpaper files will not be removed.</source>
         <translation>确定删除分类“%1”？壁纸文件不会被删除。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1477"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1581"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1813"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1865"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1467"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1571"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1803"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1855"/>
         <source>Delete</source>
         <translation>删除</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1480"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1470"/>
         <source>Cannot delete category</source>
         <translation>无法删除分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1481"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1471"/>
         <source>Failed to delete category %1.</source>
         <translation>分类“%1”删除失败。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1500"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1490"/>
         <source>New Category (N)...</source>
         <translation>新建分类(N)...</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1506"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1496"/>
         <source>After creating a category, right-click a wallpaper to add it</source>
         <translation>创建分类后，右键壁纸即可加入</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1512"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1502"/>
         <source>View this category</source>
         <translation>查看此分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1520"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1510"/>
         <source>Rename...</source>
         <translation>重命名...</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1537"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1527"/>
         <source>Add to Category</source>
         <translation>加入分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1543"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1533"/>
         <source>No categories yet; create one first</source>
         <translation>（暂无分类，请先新建）</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1561"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1728"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1551"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1718"/>
         <source>New Category and Add...</source>
         <translation>新建分类并加入...</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1565"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1555"/>
         <source>Remove from All Categories</source>
         <translation>移出所有分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1573"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1563"/>
         <source>Set as Lock Screen Wallpaper</source>
         <translation>设为锁屏壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1573"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1563"/>
         <source>Set as Desktop Wallpaper</source>
         <translation>设为桌面壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1862"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1852"/>
         <source>Delete Wallpaper</source>
         <translation>删除壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1863"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1853"/>
         <source>Delete wallpaper %1? The image file will be removed from disk.</source>
         <translation>删除壁纸“%1”？该图片文件将从磁盘中移除。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1829"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1869"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1819"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1859"/>
         <source>Cannot delete wallpaper</source>
         <translation>无法删除壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1830"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1870"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1820"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1860"/>
         <source>Failed to delete %1.</source>
         <translation>“%1”删除失败。</translation>
     </message>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="344"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1612"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1602"/>
         <source>Multi-select</source>
         <translation>多选</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1612"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1602"/>
         <source>Cancel Multi-select</source>
         <translation>取消多选</translation>
     </message>
@@ -771,69 +752,69 @@ Right-click to add to a category</source>
         <translation>删除所选</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1656"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1646"/>
         <source>Selected: %1</source>
         <translation>已选 %1 项</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1810"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1800"/>
         <source>Delete Wallpapers</source>
         <translation>删除壁纸</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1811"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1801"/>
         <source>Delete %1 selected wallpaper(s)? The image files will be removed from disk.</source>
         <translation>删除选中的 %1 张壁纸？这些图片文件将从磁盘中移除。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="546"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="554"/>
         <source>Select custom wallpapers, then add them to categories or delete them.</source>
         <translation>勾选多张自定义壁纸，可批量加入分类或删除。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1679"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1669"/>
         <source>Add to Categories</source>
         <translation>加入分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1680"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1670"/>
         <source>Choose the categories for the %1 selected wallpaper(s). Partially checked categories contain only some of them.</source>
         <translation>为选中的 %1 张壁纸选择分类。半选状态表示只有部分选中壁纸属于该分类。</translation>
     </message>
     <message>
         <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="137"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1727"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1717"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1730"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1720"/>
         <source>Apply</source>
         <translation>应用</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1756"/>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1791"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1746"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1781"/>
         <source>Cannot update categories</source>
         <translation>无法更新分类</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1757"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1747"/>
         <source>Failed to update the category assignment of %1 wallpaper(s).</source>
         <translation>更新 %1 张壁纸的分类归属失败。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1764"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1754"/>
         <source>Categories updated for %1 selected wallpaper(s).</source>
         <translation>已更新 %1 张选中壁纸的分类。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1792"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1782"/>
         <source>Failed to add %1 selected wallpaper(s) to category %2.</source>
         <translation>无法将 %1 张选中的壁纸加入分类“%2”。</translation>
     </message>
     <message>
-        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1799"/>
+        <location filename="../src/gxde-wallpicker/wallpaperpage.cpp" line="1789"/>
         <source>Added %1 selected wallpaper(s) to category %2.</source>
         <translation>已将 %1 张选中的壁纸加入分类“%2”。</translation>
     </message>

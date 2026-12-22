@@ -4,8 +4,8 @@
  *   标题 / 说明文字
  *   图片位置(L): [来源下拉] [浏览(B)...] [分类(C)...]
  *   ┌ 分组缩略图网格（QScrollArea + 分组卡片流） ┐
- *   图片位置(P): [显示方式下拉]  更改图片时间间隔(N): [轮播下拉]
- *   播放顺序(O): [随机/顺序/倒序]（仅桌面模式）
+ *   图片位置(P): [显示方式下拉]（桌面/锁屏共用）
+ *   更改图片时间间隔(N): [轮播下拉]  播放顺序(O): [随机/顺序/倒序]（仅桌面模式）
  *   取消 / 保存修改（由 PickerWidget 提供）
  *
  * 交互：
@@ -21,7 +21,9 @@
  *    其祖先/子目录为保留目录，拒绝添加）或单个图片/动态壁纸（入库并立即应用）；
  *    已添加文件夹的来源也可在「浏览」菜单中移除（仅移除来源，不删除磁盘文件）；
  *    拖入图片/动态壁纸直接应用，拖入文件夹等同「浏览文件夹」
- *  - 锁屏模式仅支持静态图片（gxdm 不支持视频锁屏壁纸）
+ *  - 锁屏模式支持图片与视频：视频沿用桌面视频的缩略图/播放角标，经
+ *    gxde-lock 按原路径引用；图片由 gxde-lock 保存静态副本供 gxdm
+ *    （gxdm 不改、不播放视频）
  */
 #pragma once
 
@@ -209,6 +211,7 @@ private:
     QAction *m_browseFileAction = nullptr;
     QAction *m_removeFolderSourceAction = nullptr;
     QWidget *m_optionsBar = nullptr;
+    QWidget *m_slideshowOptions = nullptr;
     QWidget *m_selectionBar = nullptr;
     QLabel *m_selectionLabel = nullptr;
     QPushButton *m_addToCategoryBtn = nullptr;
