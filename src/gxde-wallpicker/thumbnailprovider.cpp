@@ -39,7 +39,8 @@ QString ThumbnailProvider::diskCachePath(const QString &path, const QSize &targe
     const qint64 size = info.exists() ? info.size() : -1;
 
     // 指纹随源文件内容（mtime/size）与目标尺寸/dpr 变化；文件更新后自动失效
-    const QString fingerprint = QStringLiteral("%1|%2|%3|%4|%5|%6")
+    // v2 跳过旧版写入了大片透明区域的缩略图。
+    const QString fingerprint = QStringLiteral("v2|%1|%2|%3|%4|%5|%6")
         .arg(local)
         .arg(mtime)
         .arg(size)
@@ -57,17 +58,8 @@ void ThumbnailProvider::saveToDisk(const QString &diskPath, const QPixmap &pixma
         return;
     QDir().mkpath(QFileInfo(diskPath).absolutePath());
 
-    // 以设备像素分辨率落盘，重载时再按当前 dpr 设回，避免 HiDPI 模糊
-    const qreal dpr = pixmap.devicePixelRatio();
-    QImage img(qRound(pixmap.width() * dpr), qRound(pixmap.height() * dpr),
-               QImage::Format_ARGB32_Premultiplied);
-    if (img.isNull())
-        return;
-    img.fill(Qt::transparent);
-    QPainter p(&img);
-    p.drawPixmap(0, 0, pixmap);
-    p.end();
-    img.save(diskPath, "PNG");
+    // QPixmap 已有完整的物理像素；直接编码，避免 QPainter 再按 dpr 缩放。
+    pixmap.toImage().save(diskPath, "PNG");
 }
 
 void ThumbnailProvider::cleanupDiskCache()

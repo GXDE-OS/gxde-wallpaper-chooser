@@ -1,3 +1,9 @@
+gxde-wallpaper-chooser (0.2.16) UNRELEASED; urgency=medium
+
+  * fix: 保存 HiDPI 缩略图时保留原始物理像素，并跳过旧版的损坏缓存。
+
+ -- CharOfString <root@charofstring.cc>  Thu, 31 Dec 2026 02:44:01 -0600
+
 gxde-wallpaper-chooser (0.2.15) UNRELEASED; urgency=medium
 
   * feat: 锁屏壁纸支持本地视频，删除锁屏目标对视频的过滤、拒绝和静态图限制；
